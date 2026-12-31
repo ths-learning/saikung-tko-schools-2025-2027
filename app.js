@@ -426,13 +426,20 @@
     const q2 = pts.filter((s) => s.academic.score_total < 75 && s.eca.domain_total >= 25).sort((a, b) => b.eca.domain_total - a.eca.domain_total);
     const q3 = pts.filter((s) => s.academic.score_total >= 75 && s.eca.domain_total < 26).sort((a, b) => b.academic.score_total - a.academic.score_total);
     const qU = list.filter((s) => s.academic.score_total == null);
+    const qURange = qU.length
+      ? (() => {
+          const mins = Math.min(...qU.map((s) => s.eca.domain_total));
+          const maxs = Math.max(...qU.map((s) => s.eca.domain_total));
+          return mins === maxs ? `${mins}/30` : `${mins}–${maxs}/30`;
+        })()
+      : "—";
     const chips = (arr) => arr.length ? arr.map((s) => `<button type="button" class="school-link-chip" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.short_name)}</button>`).join("") : `<span class="sub-caption">目前篩選無符合學校</span>`;
 
     document.getElementById("overview-quadrant-list").innerHTML = `
       <div class="quadrant-box"><h3>雙強旗艦（學業≥75 且 課外≥26 · ${q1.length}校）</h3><div class="quadrant-chips">${chips(q1)}</div></div>
       <div class="quadrant-box"><h3>課外領軍突圍（課外≥25 · ${q2.length}校）</h3><div class="quadrant-chips">${chips(q2)}</div></div>
       <div class="quadrant-box"><h3>學業前列均衡校（學業≥75 · ${q3.length}校）</h3><div class="quadrant-chips">${chips(q3)}</div></div>
-      <div class="quadrant-box"><h3>DSE 從缺但課外領軍（25–28/30 · ${qU.length}校）</h3><div class="quadrant-chips">${chips(qU)}</div></div>
+      <div class="quadrant-box"><h3>DSE 從缺但課外領軍（${qURange} · ${qU.length}校）</h3><div class="quadrant-chips">${chips(qU)}</div></div>
     `;
   }
 
