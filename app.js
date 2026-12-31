@@ -50,6 +50,8 @@
     ecaDomain: "matrix",
     finMode: "budget2627",
     exRegion: "all",
+    exTripsYear: "2526",
+    exStudentsYear: "2526",
     talentId: DATA.talent_profiles[0].id,
     compareIds: [],
     dossierSid: null,
@@ -1552,8 +1554,41 @@
     </tr>`;
   }
 
-  // ==================== TAB 5: EXCHANGES ====================
+  // ==================== TAB 5: OUTBOUND EXCHANGE OPPORTUNITIES ====================
+  function fmtStudentsBadge(num, scope) {
+    if (num == null) return "未公開";
+    const plus = scope === "部分統計" ? "+" : "";
+    return `${fmtHKD(num, 0)}${plus}人次`;
+  }
+
   function renderExchanges(list) {
+    // Top 4 dynamic KPI cards
+    const mList = list.map((s) => s.exchanges.metrics || {});
+    const t25Arr = mList.filter((m) => m.trips_2526 != null);
+    const s25Arr = mList.filter((m) => m.students_2526 != null);
+    const t26Arr = mList.filter((m) => m.trips_2627 != null);
+    const s26Arr = mList.filter((m) => m.students_2627 != null);
+    const sumT25 = t25Arr.reduce((a, m) => a + m.trips_2526, 0);
+    const sumOv25 = t25Arr.reduce((a, m) => a + (m.overseas_trips_2526 || 0), 0);
+    const sumS25 = s25Arr.reduce((a, m) => a + m.students_2526, 0);
+    const sumT26 = t26Arr.reduce((a, m) => a + m.trips_2627, 0);
+    const sumS26 = s26Arr.reduce((a, m) => a + m.students_2627, 0);
+    const sumSis = list.reduce((a, s) => a + s.exchanges.sister_count, 0);
+    const ovSchools = list.filter((s) => s.exchanges.regions.includes("海外及亞太歐美")).length;
+
+    const exKpis = [
+      { label: "25–26 實際舉辦交流團", val: t25Arr.length ? `${sumT25} 團` : "—", sub: `已公開 ${t25Arr.length}/${list.length} 校 · 含海外 ${sumOv25} 團`, cls: "" },
+      { label: "25–26 學生參加人次", val: s25Arr.length ? `${fmtHKD(sumS25, 0)}+ 人次` : "—", sub: `已公開 ${s25Arr.length}/${list.length} 校（僅計學生）`, cls: "accent-emerald" },
+      { label: "26–27 計劃舉辦交流團", val: t26Arr.length ? `${sumT26} 團` : "—", sub: `已公開 ${t26Arr.length} 校 · 預算 ${fmtHKD(sumS26, 0)}+ 人次 (${s26Arr.length}校)`, cls: "accent-gold" },
+      { label: "具名姊妹學校數目", val: `${sumSis} 所次`, sub: `具海外（非內地）交流 ${ovSchools}/${list.length} 校`, cls: "accent-burgundy" },
+    ];
+    document.getElementById("ex-kpi-grid").innerHTML = exKpis
+      .map((k) => `<div class="kpi-card ${k.cls}"><div class="kpi-label">${esc(k.label)}</div><div class="kpi-value">${esc(k.val)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`)
+      .join("");
+
+    renderExTripsChart(list);
+    renderExStudentsChart(list);
+
     const regNames = ["大灣區及廣東", "京津長三角及北方", "中西部及華南省市", "海外及亞太歐美"];
     const regCols = ["#153154", "#234770", "#4F7CAC", "#9C7B38"];
     const W1 = 520, rH = 42, pL = 132, pR = 72, pT = 10;
@@ -1599,40 +1634,70 @@
 
     const q = document.getElementById("ex-search").value.trim().toLowerCase();
     const fReg = document.getElementById("ex-filter-region").value;
+    const sortBy = document.getElementById("ex-sort").value;
     const rows = list.filter((s) => {
       if (fReg !== "all" && !s.exchanges.regions.includes(fReg)) return false;
-      if (q && !`${s.sid} ${s.name} ${s.exchanges.sister_schools.join(" ")} ${s.exchanges.exchanges_2526.join(" ")} ${s.exchanges.exchanges_2627.join(" ")}`.toLowerCase().includes(q)) return false;
+      const em = s.exchanges.metrics || {};
+      const blob = `${s.sid} ${s.name} ${s.short_name} ${s.subzone} ${s.exchanges.sister_schools.join(" ")} ${s.exchanges.exchanges_2526.join(" ")} ${s.exchanges.exchanges_2627.join(" ")} ${(em.trips_2526_list || []).join(" ")} ${(em.trips_2627_list || []).join(" ")} ${em.note || ""}`.toLowerCase();
+      if (q && !blob.includes(q)) return false;
       return true;
-    }).sort((a, b) => b.eca.domain_ratings.exchanges - a.eca.domain_ratings.exchanges || b.exchanges.sister_count - a.exchanges.sister_count);
+    }).sort((a, b) => {
+      const ma = a.exchanges.metrics || {}, mb = b.exchanges.metrics || {};
+      if (sortBy === "sid") return a.sid.localeCompare(b.sid);
+      if (sortBy === "students25_desc") return (mb.students_2526 ?? -1) - (ma.students_2526 ?? -1) || (mb.trips_2526 ?? -1) - (ma.trips_2526 ?? -1);
+      if (sortBy === "trips26_desc") return (mb.trips_2627 ?? -1) - (ma.trips_2627 ?? -1) || (mb.students_2627 ?? -1) - (ma.students_2627 ?? -1);
+      if (sortBy === "students26_desc") return (mb.students_2627 ?? -1) - (ma.students_2627 ?? -1) || (mb.trips_2627 ?? -1) - (ma.trips_2627 ?? -1);
+      if (sortBy === "sister_desc") return b.exchanges.sister_count - a.exchanges.sister_count || (mb.trips_2526 ?? -1) - (ma.trips_2526 ?? -1);
+      if (sortBy === "rating_desc") return b.eca.domain_ratings.exchanges - a.eca.domain_ratings.exchanges || (mb.trips_2526 ?? -1) - (ma.trips_2526 ?? -1);
+      return (mb.trips_2526 ?? -1) - (ma.trips_2526 ?? -1) || (mb.students_2526 ?? -1) - (ma.students_2526 ?? -1) || a.sid.localeCompare(b.sid);
+    });
 
-    document.getElementById("ex-count-label").textContent = `${rows.length} 校｜${rows.reduce((a, s) => a + s.exchanges.sister_count, 0)} 所次姊妹校`;
+    document.getElementById("ex-count-label").textContent = `${rows.length} 校｜${rows.reduce((a, s) => a + s.exchanges.sister_count, 0)} 所次姊妹學校`;
 
     document.getElementById("ex-compact-list").innerHTML = rows
       .map((s) => {
         const ex = s.exchanges;
+        const em = ex.metrics || {};
+        const p25 = em.trips_2526 != null || em.students_2526 != null
+          ? `<span class="ex-stat-pill">25/26：${em.trips_2526 != null ? `${em.trips_2526}團${em.overseas_trips_2526 ? `(海外${em.overseas_trips_2526})` : ""}` : "團數未分拆"} · ${fmtStudentsBadge(em.students_2526, em.students_2526_scope)}</span>`
+          : `<span class="ex-stat-pill is-na">25/26：未公開</span>`;
+        const p26 = em.trips_2627 != null || em.students_2627 != null
+          ? `<span class="ex-stat-pill is-plan">26/27 計劃：${em.trips_2627 != null ? `${em.trips_2627}團` : "未分拆"} · ${fmtStudentsBadge(em.students_2627, em.students_2627_scope)}</span>`
+          : `<span class="ex-stat-pill is-na">26/27 計劃：未公開</span>`;
+        const l25 = (em.trips_2526_list && em.trips_2526_list.length) ? em.trips_2526_list : ex.exchanges_2526;
+        const l26 = (em.trips_2627_list && em.trips_2627_list.length) ? em.trips_2627_list : ex.exchanges_2627;
+
         return `<div class="compact-row-card ${s.eca.domain_ratings.exchanges === 5 ? "tier-5" : ""}">
           <div class="compact-row-top">
             <div class="compact-row-left">
               ${ratingChip(s.eca.domain_ratings.exchanges)}
               <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.name)}</button>
-              <span class="badge badge-tier2">姊妹校 ${ex.sister_count} 所</span>
-              <span class="sub-caption" style="display:inline;">25/26 境外 ${fmtWan(s.finance.actual_2526_nonlocal_combined)} · 26/27 境外 ${fmtWan(s.finance.budget_2627_nonlocal)}</span>
+              <span class="badge badge-tier2">姊妹學校 ${ex.sister_count} 所</span>
+              <span class="ex-stat-pills">${p25}${p26}</span>
             </div>
             <div class="compact-row-right">
               <div class="tag-row">${ex.regions.map((r) => `<span class="tag-chip">${esc(r)}</span>`).join("")}</div>
             </div>
           </div>
           <details class="inline-details">
-            <summary>展開姊妹學校名單（${ex.sister_count}所）與 25–27 交流行程</summary>
+            <summary>展開交流團行程（25/26 及 26/27）、姊妹學校名單與核實備註</summary>
             <div class="inline-details-body">
-              <div class="kv-grid">
+              ${em.note ? `<div class="dse3-trend-callout" style="margin-bottom:8px;"><strong>核實備註：</strong>${esc(em.note)}</div>` : ""}
+              <div class="kv-grid-3">
                 <div class="kv-box">
-                  <h5>已具名姊妹學校</h5>
-                  ${ex.sister_schools.length ? `<ul class="compact-list">${ex.sister_schools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>校網公開文件未具名列出。</p>"}
+                  <h5>25–26 實際舉辦行程（${em.trips_2526 != null ? `${em.trips_2526} 團` : "未分拆"} · ${fmtStudentsBadge(em.students_2526, em.students_2526_scope)}）</h5>
+                  ${l25.length ? `<ul class="compact-list">${l25.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>25/26 實際報告尚未公開具體行程。</p>"}
+                  ${em.source_2526 ? `<span class="sub-caption" style="margin-top:6px;">來源：${esc(em.source_2526)}</span>` : ""}
                 </div>
                 <div class="kv-box">
-                  <h5>25–26 實錄 ＆ 26–27 規劃</h5>
-                  <ul class="compact-list">${ex.exchanges_2526.map((x) => `<li><b>[25/26]</b> ${esc(x)}</li>`).join("")}${ex.exchanges_2627.map((x) => `<li><b>[26/27]</b> ${esc(x)}</li>`).join("")}</ul>
+                  <h5>26–27 計劃舉辦行程（${em.trips_2627 != null ? `${em.trips_2627} 團` : "未分拆"} · ${fmtStudentsBadge(em.students_2627, em.students_2627_scope)}）</h5>
+                  ${l26.length ? `<ul class="compact-list">${l26.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>26/27 計劃書尚未上載或未分拆行程。</p>"}
+                  ${em.source_2627 ? `<span class="sub-caption" style="margin-top:6px;">來源：${esc(em.source_2627)}</span>` : ""}
+                </div>
+                <div class="kv-box">
+                  <h5>具名姊妹學校（${ex.sister_count} 所）</h5>
+                  ${ex.sister_schools.length ? `<ul class="compact-list">${ex.sister_schools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>校網公開文件未具名列出。</p>"}
+                  <span class="sub-caption" style="margin-top:6px;">25/26 境外開支：${fmtWan(s.finance.actual_2526_nonlocal_combined)} ｜ 26/27 境外預算：${fmtWan(s.finance.budget_2627_nonlocal)}</span>
                 </div>
               </div>
             </div>
@@ -1640,6 +1705,120 @@
         </div>`;
       })
       .join("");
+  }
+
+  function renderExTripsChart(list) {
+    const yr = STATE.exTripsYear;
+    const is25 = yr === "2526";
+    const box = document.getElementById("ex-trips-chart");
+    const items = list
+      .map((s) => {
+        const em = s.exchanges.metrics || {};
+        const tot = is25 ? em.trips_2526 : em.trips_2627;
+        const ov = is25 ? em.overseas_trips_2526 : em.overseas_trips_2627;
+        const ml = is25 ? em.mainland_trips_2526 : em.mainland_trips_2627;
+        const stu = is25 ? em.students_2526 : em.students_2627;
+        const sc = is25 ? em.students_2526_scope : em.students_2627_scope;
+        return { s, em, tot, ov, ml, stu, sc };
+      })
+      .filter((x) => x.tot != null)
+      .sort((a, b) => b.tot - a.tot || (b.ov || 0) - (a.ov || 0) || a.s.sid.localeCompare(b.s.sid));
+
+    if (!items.length) {
+      box.innerHTML = `<p class="sub-caption" style="padding:14px 4px;">目前篩選範圍內，未有學校公開該年度具體交流團數目。</p>`;
+      return;
+    }
+
+    const hasUnsplit = items.some((x) => x.tot > 0 && (x.ov == null || x.ml == null));
+    const maxV = Math.max(...items.map((x) => x.tot), is25 ? 25 : 8);
+    const W = 540, rowH = 24, padL = 114, padR = 112, padT = 30, padB = 10;
+    const H = padT + items.length * rowH + padB;
+    const barMax = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:410px;height:auto;display:block;">`;
+    svg += `<rect x="${padL}" y="6" width="10" height="9" fill="#153154" /><text x="${padL + 14}" y="14" font-size="10.2" fill="#1E293B">內地及澳門</text>`;
+    svg += `<rect x="${padL + 84}" y="6" width="10" height="9" fill="#9C7B38" /><text x="${padL + 98}" y="14" font-size="10.2" fill="#6E5118">海外（非內地）</text>`;
+    if (hasUnsplit) {
+      svg += `<rect x="${padL + 188}" y="6" width="10" height="9" fill="#64748B" /><text x="${padL + 202}" y="14" font-size="10.2" fill="#475569">目的地未分拆</text>`;
+    }
+
+    items.forEach((it, i) => {
+      const y = padT + i * rowH;
+      const isSplit = it.ov != null && it.ml != null;
+      const totalW = it.tot > 0 ? Math.max(4, (it.tot / maxV) * barMax) : 0;
+      const mlW = isSplit && it.tot > 0 ? (it.ml / it.tot) * totalW : 0;
+      const ovW = isSplit && it.tot > 0 ? (it.ov / it.tot) * totalW : 0;
+      const lbl = it.tot === 0
+        ? "0 團 (僅教師團)"
+        : isSplit
+        ? `${it.tot} 團${it.ov > 0 ? ` (海${it.ov}·內${it.ml})` : " (全內地)"}`
+        : `${it.tot} 團 (未分拆)`;
+      const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}（${is25 ? "25–26 實際" : "26–27 計劃"}）</strong><div>離港學生交流團：<b>${it.tot} 團</b>${isSplit ? `（海外 ${it.ov} · 內地/澳門 ${it.ml}）` : "（部分團目的地未分拆）"}</div><div>學生參加人次：<b>${fmtStudentsBadge(it.stu, it.sc)}</b>（${esc(it.sc || "未公開")}）</div><div style='color:#C6A45C;margin-top:2px;'>${esc((it.em.note || "").slice(0, 125))}${(it.em.note || "").length > 125 ? "…" : ""}</div>`;
+
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
+        <text x="${padL - 7}" y="${y + 15}" text-anchor="end" font-size="11" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)}</text>
+        <rect x="${padL}" y="${y + 5}" width="${barMax}" height="12" fill="#F1F5F9" />`;
+      if (it.tot > 0) {
+        if (isSplit) {
+          if (mlW > 0) svg += `<rect x="${padL}" y="${y + 5}" width="${mlW.toFixed(1)}" height="12" fill="#153154" />`;
+          if (ovW > 0) svg += `<rect x="${(padL + mlW).toFixed(1)}" y="${y + 5}" width="${ovW.toFixed(1)}" height="12" fill="#9C7B38" />`;
+        } else {
+          svg += `<rect x="${padL}" y="${y + 5}" width="${totalW.toFixed(1)}" height="12" fill="#64748B" />`;
+        }
+      }
+      svg += `<text x="${(padL + totalW + 6).toFixed(1)}" y="${y + 15}" font-size="10" font-weight="700" fill="${it.tot === 0 ? "#64748B" : "#0B1E36"}">${esc(lbl)}</text>
+      </g>`;
+    });
+    svg += "</svg>";
+    box.innerHTML = svg;
+  }
+
+  function renderExStudentsChart(list) {
+    const yr = STATE.exStudentsYear;
+    const is25 = yr === "2526";
+    const box = document.getElementById("ex-students-chart");
+    const items = list
+      .map((s) => {
+        const em = s.exchanges.metrics || {};
+        const stu = is25 ? em.students_2526 : em.students_2627;
+        const sc = is25 ? em.students_2526_scope : em.students_2627_scope;
+        const tot = is25 ? em.trips_2526 : em.trips_2627;
+        return { s, em, stu, sc, tot };
+      })
+      .filter((x) => x.stu != null)
+      .sort((a, b) => b.stu - a.stu || a.s.sid.localeCompare(b.s.sid));
+
+    if (!items.length) {
+      box.innerHTML = `<p class="sub-caption" style="padding:14px 4px;">目前篩選範圍內，未有學校公開該年度學生參加人次。</p>`;
+      return;
+    }
+
+    const maxV = Math.max(...items.map((x) => x.stu), is25 ? 540 : 300);
+    const W = 540, rowH = 24, padL = 114, padR = 104, padT = 30, padB = 10;
+    const H = padT + items.length * rowH + padB;
+    const barMax = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:410px;height:auto;display:block;">`;
+    svg += `<rect x="${padL}" y="6" width="10" height="9" fill="#0D533B" /><text x="${padL + 14}" y="14" font-size="10.2" font-weight="600" fill="#0D533B">全數／官方總計</text>`;
+    svg += `<rect x="${padL + 114}" y="6" width="10" height="9" fill="#3B6B9C" /><text x="${padL + 128}" y="14" font-size="10.2" fill="#1E293B">部分統計（+為已列人數下限）</text>`;
+
+    items.forEach((it, i) => {
+      const y = padT + i * rowH;
+      const bw = it.stu > 0 ? Math.max(4, (it.stu / maxV) * barMax) : 0;
+      const isFull = it.sc === "全數統計" || it.sc === "官方總計";
+      const col = it.stu === 0 ? "#94A3B8" : isFull ? "#0D533B" : "#3B6B9C";
+      const lbl = it.stu === 0 ? "0 人次" : `${fmtHKD(it.stu, 0)}${isFull ? "" : "+"} 人次`;
+      const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}（${is25 ? "25–26 實際" : "26–27 計劃"}）</strong><div>學生參加人次：<b>${lbl}</b>（${esc(it.sc || "")}）</div><div>離港交流團數：<b>${it.tot != null ? `${it.tot} 團` : "未分拆"}</b></div><div style='color:#C6A45C;margin-top:2px;'>${esc((it.em.note || "").slice(0, 125))}${(it.em.note || "").length > 125 ? "…" : ""}</div>`;
+
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
+        <text x="${padL - 7}" y="${y + 15}" text-anchor="end" font-size="11" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)}</text>
+        <rect x="${padL}" y="${y + 5}" width="${barMax}" height="12" fill="#F1F5F9" />
+        ${bw > 0 ? `<rect x="${padL}" y="${y + 5}" width="${bw.toFixed(1)}" height="12" fill="${col}" />` : ""}
+        <text x="${(padL + bw + 6).toFixed(1)}" y="${y + 15}" font-size="10.2" font-weight="700" fill="${col}">${esc(lbl)}</text>
+      </g>`;
+    });
+    svg += "</svg>";
+    box.innerHTML = svg;
   }
 
   // ==================== TAB 6: GUIDE, PROFILES & AUDIT ====================
@@ -1923,11 +2102,12 @@
       </details>
 
       <details class="accordion-panel">
-        <summary><span class="acc-title">展開：姊妹學校名單（${ex.sister_count} 所）與 25–27 境外交流行程</span><span class="acc-badge">${ex.regions.join("·")}</span></summary>
+        <summary><span class="acc-title">展開：境外交流機會（${ex.metrics && ex.metrics.trips_2526 != null ? `25/26 ${ex.metrics.trips_2526} 團` : "行程明細"}）、姊妹學校名單（${ex.sister_count} 所）</span><span class="acc-badge">${ex.regions.join("·")}</span></summary>
         <div class="acc-body">
+          ${ex.metrics ? `<div class="dse3-trend-callout"><strong>境外交流統計：</strong>25–26 實際舉辦 <b>${ex.metrics.trips_2526 != null ? ex.metrics.trips_2526 + " 團" : "未分拆"}</b>（${fmtStudentsBadge(ex.metrics.students_2526, ex.metrics.students_2526_scope)}）｜26–27 計劃舉辦 <b>${ex.metrics.trips_2627 != null ? ex.metrics.trips_2627 + " 團" : "未分拆"}</b>（${fmtStudentsBadge(ex.metrics.students_2627, ex.metrics.students_2627_scope)}）。${esc(ex.metrics.note || "")}</div>` : ""}
           <div class="kv-grid">
             <div class="kv-box"><h5>姊妹學校名單</h5>${ex.sister_schools.length ? `<ul class="compact-list">${ex.sister_schools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>未具名公開</p>"}</div>
-            <div class="kv-box"><h5>25–26 實錄與 26–27 規劃</h5><ul class="compact-list">${ex.exchanges_2526.map((x) => `<li><b>[25/26]</b> ${esc(x)}</li>`).join("")}${ex.exchanges_2627.map((x) => `<li><b>[26/27]</b> ${esc(x)}</li>`).join("")}</ul></div>
+            <div class="kv-box"><h5>25–26 實錄與 26–27 規劃</h5><ul class="compact-list">${((ex.metrics && ex.metrics.trips_2526_list && ex.metrics.trips_2526_list.length) ? ex.metrics.trips_2526_list : ex.exchanges_2526).map((x) => `<li><b>[25/26]</b> ${esc(x)}</li>`).join("")}${((ex.metrics && ex.metrics.trips_2627_list && ex.metrics.trips_2627_list.length) ? ex.metrics.trips_2627_list : ex.exchanges_2627).map((x) => `<li><b>[26/27]</b> ${esc(x)}</li>`).join("")}</ul></div>
           </div>
         </div>
       </details>
@@ -2244,7 +2424,23 @@
       document.getElementById(id).addEventListener("input", () => renderFinanceTable(scopedSchools()));
       document.getElementById(id).addEventListener("change", () => renderFinanceTable(scopedSchools()));
     });
-    ["ex-search", "ex-filter-region"].forEach((id) => {
+    // Exchange year switches (Charts 12A & 12B)
+    document.getElementById("ex-trips-year-pills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ex-tyr]");
+      if (!btn) return;
+      STATE.exTripsYear = btn.dataset.exTyr;
+      document.querySelectorAll("#ex-trips-year-pills .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderExTripsChart(scopedSchools());
+    });
+    document.getElementById("ex-students-year-pills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ex-syr]");
+      if (!btn) return;
+      STATE.exStudentsYear = btn.dataset.exSyr;
+      document.querySelectorAll("#ex-students-year-pills .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderExStudentsChart(scopedSchools());
+    });
+
+    ["ex-search", "ex-filter-region", "ex-sort"].forEach((id) => {
       document.getElementById(id).addEventListener("input", () => {
         STATE.exRegion = document.getElementById("ex-filter-region").value;
         renderExchanges(scopedSchools());
