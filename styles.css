@@ -269,6 +269,7 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
+.two-col-grid > .panel-card, .panel-card { min-width: 0; }
 
 /* ==================== KPI Strip ==================== */
 .kpi-grid {
@@ -381,7 +382,7 @@ body {
 .ci-eca { font-size: 10px; color: var(--emerald); font-weight: 600; display: block; }
 
 /* ==================== Charts & Shared Tooltip ==================== */
-.chart-scroll-x { overflow-x: auto; }
+.chart-scroll-x { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 .scatter-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, 0.8fr); gap: 18px; align-items: start; }
 .scatter-stage { position: relative; border: 1px solid var(--border); background: #FCFDFE; padding: 12px 14px 10px; }
 .scatter-svg { width: 100%; height: auto; display: block; }
@@ -603,6 +604,85 @@ body {
   min-width: 28px; height: 22px; font-size: 12px; font-weight: 700;
   border-radius: 2px; border: 1px solid transparent; font-variant-numeric: tabular-nums;
 }
+.rating-chip.is-upgraded {
+  box-shadow: inset 0 -2px 0 var(--emerald);
+  padding: 0 5px;
+}
+.delta-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--emerald);
+  background: var(--r5-bg);
+  border: 1px solid var(--r5-bd);
+  padding: 0 4px;
+  border-radius: 2px;
+  margin-left: 3px;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.award-feed-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.award-feed-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.55;
+  padding: 6px 8px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--navy-700);
+}
+.award-feed-item.is-adj-hit { border-left-color: var(--emerald); background: #F4FAF7; }
+.aw-date {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--slate-600);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  min-width: 52px;
+}
+.aw-text { flex: 1; color: var(--ink); }
+.aw-src-link {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--navy-700);
+  text-decoration: none;
+  white-space: nowrap;
+  border: 1px solid var(--border-strong);
+  background: #FFFFFF;
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+.aw-src-link:hover { background: var(--navy-900); color: #FFFFFF; border-color: var(--navy-900); }
+.adj-callout {
+  background: #EDF7F2;
+  border: 1px solid var(--r5-bd);
+  border-left: 3px solid var(--emerald);
+  padding: 8px 11px;
+  font-size: 12px;
+  color: var(--r5-fg);
+  margin-bottom: 10px;
+}
+.social-inline { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 4px; }
+.social-inline a {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--navy-700);
+  text-decoration: none;
+  background: #EDF2F7;
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+.social-inline a:hover { background: var(--navy-900); color: #FFFFFF; }
 .r-5 { background: var(--r5-bg); color: var(--r5-fg); border-color: var(--r5-bd); }
 .r-4 { background: var(--r4-bg); color: var(--r4-fg); border-color: var(--r4-bd); }
 .r-3 { background: var(--r3-bg); color: var(--r3-fg); border-color: var(--r3-bd); }
@@ -798,7 +878,7 @@ body {
 @media (max-width: 1120px) {
   .kpi-grid { grid-template-columns: repeat(3, 1fr); }
   .corridor-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .two-col-grid, .scatter-layout, .dossier-charts-row { grid-template-columns: 1fr; }
+  .two-col-grid, .scatter-layout, .dossier-charts-row { grid-template-columns: minmax(0, 1fr); }
   .shifts-grid { grid-template-columns: repeat(2, 1fr); }
   .profile-grid, .talent-school-grid { grid-template-columns: repeat(2, 1fr); }
 }
