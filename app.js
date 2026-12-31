@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Tseung Kwan O & Sai Kung Secondary Schools 2025-2027 Visual Analytics (v2)
-   Chart-First · Progressive Disclosure · 11 Pure-SVG Institutional Charts
+   Tseung Kwan O & Sai Kung Secondary Schools 2025-2027 Visual Analytics (v3)
+   Chart-First · Progressive Disclosure · 12 Interactive Visualizations
    ========================================================================== */
 
 (function () {
@@ -21,7 +21,24 @@
     { key: "exchanges", textKey: "exchanges_global", short: "境外交流", label: "姊妹學校與境外交流" },
   ];
 
-  const SUBZONES = ["將軍澳·寶琳", "將軍澳·坑口", "將軍澳·市中心", "將軍澳·調景嶺", "西貢·竹角/市中心"];
+  // Authentic geographic West-to-East corridor order along MTR TKO Line + Sai Kung
+  const CORRIDOR_ZONES = [
+    { key: "將軍澳·調景嶺", station: "調景嶺", sub: "直資匯聚核心（4直資·2津）", saikung: false },
+    { key: "將軍澳·市中心", station: "將軍澳市中心", sub: "唐俊／尚德／南區（4津·1直資）", saikung: false },
+    { key: "將軍澳·坑口", station: "坑口·清水灣半島", sub: "厚德／集福／蓬萊路（3津·1直資）", saikung: false },
+    { key: "將軍澳·寶琳", station: "寶琳·翠林", sub: "全區名校最密社區（1官·7津·1直資）", saikung: false },
+    { key: "西貢·竹角/市中心", station: "西貢·竹角", sub: "竹角路／普通道（2津）", saikung: true },
+  ];
+
+  // Subzone order for bar chart (sorted by school count descending, TKO first)
+  const SUBZONES = ["將軍澳·寶琳", "將軍澳·調景嶺", "將軍澳·市中心", "將軍澳·坑口", "西貢·竹角/市中心"];
+
+  const COMPARE_PRESETS = [
+    { label: "寶琳名校三強（迦密主恩·羅氏·景嶺）", ids: ["02", "20", "04"] },
+    { label: "直資國際雙軌（優才·真道·啓思）", ids: ["23", "21", "24"] },
+    { label: "市中心重點對照（宣基·播道·王華湘）", ids: ["03", "22", "06"] },
+    { label: "課外全能三甲（宣基·羅氏·慕德）", ids: ["03", "20", "05"] },
+  ];
 
   const STATE = {
     activeTab: "overview",
@@ -49,6 +66,7 @@
   const fmtRank = (ac) => (ac && ac.rank_num ? `第 ${ac.rank_label} 位` : "未評級");
   const fundGrp = (f) => (f.includes("官立") ? "官立" : f.includes("直資") ? "直資" : "資助");
   const fundCls = (f) => (fundGrp(f) === "官立" ? "badge-gov" : fundGrp(f) === "直資" ? "badge-dss" : "badge-aided");
+  const fundLineCls = (f) => (fundGrp(f) === "官立" ? "f-gov" : fundGrp(f) === "直資" ? "f-dss" : "f-aided");
   const tierCls = (t) =>
     t.includes("第一") ? "badge-tier1" :
     t.includes("第二") ? "badge-tier2" :
@@ -59,6 +77,11 @@
   const ratingChip = (v) => `<span class="rating-chip r-${v}">${v}</span>`;
   const zoneShort = (z) => z.replace("將軍澳·", "").replace("西貢·竹角/市中心", "西貢");
 
+  function completenessCount(s) {
+    const c = s.completeness || {};
+    return [c.dse26, c.lwl2526, c.lwl2627, c.eslasg2627].filter(Boolean).length;
+  }
+
   function scopedSchools() {
     return ALL_SCHOOLS.filter((s) => {
       if (STATE.zone === "tko" && !s.is_tko_core) return false;
@@ -66,6 +89,24 @@
       if (STATE.fund !== "all" && fundGrp(s.funding_type) !== STATE.fund) return false;
       return true;
     });
+  }
+
+  // ==================== Global Hover Tooltip ====================
+  const GLOBAL_TIP = document.getElementById("global-chart-tooltip");
+  function showGlobalTip(ev, html) {
+    GLOBAL_TIP.innerHTML = html;
+    GLOBAL_TIP.classList.remove("hidden");
+    const tw = GLOBAL_TIP.offsetWidth || 260;
+    const th = GLOBAL_TIP.offsetHeight || 90;
+    let x = ev.clientX + 14;
+    let y = ev.clientY + 14;
+    if (x + tw > window.innerWidth - 10) x = Math.max(10, ev.clientX - tw - 14);
+    if (y + th > window.innerHeight - 10) y = Math.max(10, ev.clientY - th - 14);
+    GLOBAL_TIP.style.left = x + "px";
+    GLOBAL_TIP.style.top = y + "px";
+  }
+  function hideGlobalTip() {
+    GLOBAL_TIP.classList.add("hidden");
   }
 
   function refreshAll() {
@@ -131,7 +172,7 @@
     const W = 420, rowH = 34, padL = 74, padR = 54, padT = 8;
     const H = padT + dims.length * rowH + 14;
     const barMax = W - padL - padR;
-    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:520px;height:auto;display:block;margin:0 auto;">`;
     dims.forEach((d, i) => {
       const y = padT + i * rowH;
       const pct = Math.max(0, Math.min(1, (d.val || 0) / d.max));
@@ -142,6 +183,43 @@
       svg += `<text x="${W - 4}" y="${y + 18}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0B1E36">${d.val}/${d.max}</text>`;
     });
     svg += `</svg>`;
+    return svg;
+  }
+
+  // Pure SVG Grouped 5-Dim Academic Comparison Chart (inside Compare Modal)
+  function buildCompareAcadSVG(list, palette) {
+    const dims = [
+      { key: "admission", label: "升學門檻 (30)", max: 30 },
+      { key: "elite", label: "拔尖成果 (25)", max: 25 },
+      { key: "breadth", label: "學科厚度 (25)", max: 25 },
+      { key: "diversity", label: "多元課程 (10)", max: 10 },
+      { key: "transparency", label: "透明走勢 (10)", max: 10 },
+    ];
+    const barH = 11, gapIn = 3, grpGap = 12;
+    const grpH = list.length * (barH + gapIn) + grpGap;
+    const W = 450, padL = 96, padR = 54, padT = 10;
+    const H = padT + dims.length * grpH + 6;
+    const barMax = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:520px;height:auto;display:block;margin:0 auto;">`;
+    dims.forEach((d, di) => {
+      const gy = padT + di * grpH;
+      const midY = gy + (list.length * (barH + gapIn)) / 2 + 3;
+      svg += `<text x="${padL - 8}" y="${midY.toFixed(1)}" text-anchor="end" font-size="11" font-weight="600" fill="#1E293B">${d.label}</text>`;
+      list.forEach((s, si) => {
+        const y = gy + si * (barH + gapIn);
+        const v = s.academic.dims[d.key];
+        svg += `<rect x="${padL}" y="${y}" width="${barMax}" height="${barH}" fill="#EEF2F6" />`;
+        if (v != null) {
+          const bw = Math.max(2, (v / d.max) * barMax);
+          svg += `<rect x="${padL}" y="${y}" width="${bw.toFixed(1)}" height="${barH}" fill="${palette[si]}" />`;
+          svg += `<text x="${(padL + bw + 5).toFixed(1)}" y="${y + 9.5}" font-size="10" font-weight="700" fill="${palette[si]}">${v}</text>`;
+        } else {
+          svg += `<text x="${padL + 5}" y="${y + 9.5}" font-size="9.5" fill="#94A3B8">從缺</text>`;
+        }
+      });
+    });
+    svg += "</svg>";
     return svg;
   }
 
@@ -166,6 +244,7 @@
       .map((k) => `<div class="kpi-card ${k.cls}"><div class="kpi-label">${esc(k.label)}</div><div class="kpi-value">${esc(k.val)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`)
       .join("");
 
+    renderCorridorMap(list);
     renderScatter(list);
     renderSubzoneChart();
     renderResourceChart(list);
@@ -174,6 +253,50 @@
     document.getElementById("overview-shifts-grid").innerHTML = DATA.strategic_shifts
       .map((sh) => `<article class="shift-card"><div class="shift-num">${esc(sh.num)}</div><h3>${esc(sh.title)}</h3><p>${esc(sh.detail)}</p></article>`)
       .join("");
+  }
+
+  // NEW Chart 1: Tseung Kwan O MTR Corridor Schematic Map
+  function renderCorridorMap(scopedList) {
+    const scopedSet = new Set(scopedList.map((s) => s.sid));
+    const html = `<div class="corridor-rail">
+      ${CORRIDOR_ZONES.map((cz) => {
+        const grp = ALL_SCHOOLS.filter((s) => s.subzone === cz.key)
+          .sort((a, b) => (a.academic.rank_num || 99) - (b.academic.rank_num || 99) || b.eca.domain_total - a.eca.domain_total);
+        const t12 = grp.filter((s) => s.academic.tier.includes("第一") || s.academic.tier.includes("第二")).length;
+        const avgEca = (grp.reduce((a, s) => a + s.eca.domain_total, 0) / grp.length).toFixed(1);
+        const isAct = STATE.zone === cz.key;
+        const isDim = (STATE.zone === "tko" && cz.saikung) || (STATE.zone !== "all" && STATE.zone !== "tko" && STATE.zone !== cz.key);
+
+        return `<div class="corridor-col ${cz.saikung ? "is-saikung" : ""} ${isAct ? "is-active" : ""} ${isDim ? "is-dimmed" : ""}">
+          <button type="button" class="corridor-head" data-pick-zone="${esc(cz.key)}" title="點擊篩選「${esc(cz.station)}」社區">
+            <div class="corridor-head-top">
+              <span class="corridor-station">${esc(cz.station)}</span>
+              <span class="corridor-badge">${grp.length} 校</span>
+            </div>
+            <div class="corridor-stats">首二梯隊 ${t12} · 課外均 ${avgEca}</div>
+          </button>
+          <div class="corridor-list">
+            ${grp.map((s) => {
+              const out = !scopedSet.has(s.sid);
+              const rLbl = s.academic.rank_num ? `#${s.academic.rank_label}` : "未評";
+              const aVal = s.academic.score_total != null ? `${s.academic.score_total}分` : "從缺";
+              const tip = `<strong>${esc(s.sid)} ${esc(s.name)}</strong><div>${esc(s.address)}｜${esc(s.funding_type)}</div><div>學業：<b>${aVal}</b>（${esc(fmtRank(s.academic))}）｜課外：<b>${s.eca.domain_total}/30</b></div><div style='color:#C6A45C;margin-top:2px;'>${esc(s.tagline)}</div>`;
+              return `<button type="button" class="corridor-item ${fundLineCls(s.funding_type)} ${out ? "is-filtered-out" : ""}" data-open-dossier="${s.sid}" data-tip="${esc(tip)}">
+                <div class="ci-left">
+                  <span class="ci-name">${esc(s.short_name)}</span>
+                  <span class="ci-sub">${esc(rLbl)} · ${esc(fundGrp(s.funding_type))}</span>
+                </div>
+                <div class="ci-right">
+                  <span class="ci-acad">${aVal}</span>
+                  <span class="ci-eca">課外 ${s.eca.domain_total}</span>
+                </div>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`;
+    document.getElementById("corridor-map-container").innerHTML = html;
   }
 
   function renderScatter(list) {
@@ -303,13 +426,15 @@
       const grp = ALL_SCHOOLS.filter((s) => s.subzone === z);
       const t12 = grp.filter((s) => s.academic.tier.includes("第一") || s.academic.tier.includes("第二")).length;
       const dss = grp.filter((s) => fundGrp(s.funding_type) === "直資").length;
+      const rated = grp.filter((s) => s.academic.score_total != null);
+      const avgAcad = rated.length ? rated.reduce((a, s) => a + s.academic.score_total, 0) / rated.length : null;
       const avgEca = grp.reduce((a, s) => a + s.eca.domain_total, 0) / grp.length;
       const b26 = grp.map((s) => s.finance.budget_2627_total).filter((v) => v != null);
       const avgBud = b26.length ? b26.reduce((a, b) => a + b, 0) / b26.length : 0;
-      return { z, short: zoneShort(z), total: grp.length, t12, dss, avgEca, avgBud };
+      return { z, short: zoneShort(z), total: grp.length, t12, dss, avgAcad, avgEca, avgBud, b26Count: b26.length, names: grp.map((s) => s.short_name) };
     });
 
-    const W = 560, rowH = 52, padL = 88, padR = 115, padT = 26;
+    const W = 560, rowH = 52, padL = 82, padR = 132, padT = 26;
     const H = padT + rows.length * rowH + 12;
     const barW = W - padL - padR;
 
@@ -318,14 +443,16 @@
     svg += `<rect x="${padL + 108}" y="5" width="10" height="9" fill="#CBD5E1"/><text x="${padL + 122}" y="13" font-size="10.5" fill="#334155">其餘校數</text>`;
     svg += `<rect x="${padL + 184}" y="5" width="10" height="9" fill="#9C7B38"/><text x="${padL + 198}" y="13" font-size="10.5" fill="#334155">26/27 平均預算</text>`;
 
+    const maxSchools = Math.max(...rows.map((r) => r.total), 9);
     const maxBud = Math.max(...rows.map((r) => r.avgBud), 1600000);
     rows.forEach((r, i) => {
       const y = padT + i * rowH;
       const isAct = STATE.zone === r.z;
-      const wAll = (r.total / 8) * barW;
-      const wT12 = (r.t12 / 8) * barW;
+      const wAll = (r.total / maxSchools) * barW;
+      const wT12 = (r.t12 / maxSchools) * barW;
       const wBud = (r.avgBud / maxBud) * barW;
-      svg += `<g style="cursor:pointer;" data-pick-zone="${esc(r.z)}">`;
+      const tip = `<strong>${esc(r.z)}（${r.total} 校）</strong><div>首二梯隊：<b>${r.t12} 校</b>｜直資：<b>${r.dss} 校</b></div><div>已評級學業均分：<b>${r.avgAcad != null ? r.avgAcad.toFixed(1) : "—"}</b>｜課外均分：<b>${r.avgEca.toFixed(1)}/30</b></div><div>26/27 LWL 平均預算（${r.b26Count}校）：<b>${fmtWan(r.avgBud)}</b></div><div style='color:#C6A45C;margin-top:2px;'>${esc(r.names.join(" · "))}</div>`;
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-pick-zone="${esc(r.z)}" data-tip="${esc(tip)}">`;
       if (isAct) svg += `<rect x="2" y="${y}" width="${W - 4}" height="${rowH - 4}" fill="#EDF3FA" stroke="#B8CBE3" />`;
       svg += `<text x="${padL - 8}" y="${y + 18}" text-anchor="end" font-size="12" font-weight="700" fill="#0B1E36">${esc(r.short)}</text>`;
       svg += `<text x="${padL - 8}" y="${y + 33}" text-anchor="end" font-size="10" fill="#64748B">課外均 ${r.avgEca.toFixed(1)}</text>`;
@@ -333,7 +460,7 @@
       svg += `<rect x="${padL}" y="${y + 6}" width="${wT12.toFixed(1)}" height="12" fill="#0B1E36" />`;
       svg += `<text x="${(padL + wAll + 6).toFixed(1)}" y="${y + 16}" font-size="10.5" font-weight="600" fill="#1E293B">${r.total}校（首二梯隊${r.t12}·直資${r.dss}）</text>`;
       svg += `<rect x="${padL}" y="${y + 23}" width="${wBud.toFixed(1)}" height="11" fill="#9C7B38" />`;
-      svg += `<text x="${(padL + wBud + 6).toFixed(1)}" y="${y + 33}" font-size="10.5" font-weight="600" fill="#6E5118">均 ${fmtWan(r.avgBud)}</text>`;
+      svg += `<text x="${(padL + wBud + 6).toFixed(1)}" y="${y + 33}" font-size="10.5" font-weight="600" fill="#6E5118">均 ${fmtWan(r.avgBud)}（${r.b26Count}校）</text>`;
       svg += `</g>`;
     });
     svg += "</svg>";
@@ -345,13 +472,13 @@
       { id: "ai", label: "AI 教學／智啟學教", match: (s) => s.has_ai, col: "#0B1E36" },
       { id: "overseas", label: "海外（非內地）交流", match: (s) => s.exchanges.regions.includes("海外及亞太歐美"), col: "#1D4473" },
       { id: "million26", label: "26/27 LWL 預算破百萬", match: (s) => (s.finance.budget_2627_total || 0) >= 1000000, col: "#9C7B38" },
-      { id: "langs", label: "開設第三外語（日韓法德西）", match: (s) => s.langs.length > 0, col: "#0D533B" },
+      { id: "langs", label: "已開辦第三外語（日韓法德西）", match: (s) => s.langs.length > 0, col: "#0D533B" },
       { id: "apl", label: "重點應用學習 ApL 撥款", match: (s) => s.apl_hkd != null, col: "#475569" },
       { id: "dual", label: "國際雙軌（IBDP／IAL）", match: (s) => s.track.includes("IBDP") || s.track.includes("IAL"), col: "#7E2231" },
     ].map((it) => ({ ...it, schools: list.filter(it.match) }));
 
     const n = Math.max(list.length, 1);
-    const W = 540, rowH = 38, padL = 165, padR = 72, padT = 8;
+    const W = 540, rowH = 38, padL = 178, padR = 72, padT = 8;
     const H = padT + items.length * rowH + 8;
     const barMax = W - padL - padR;
 
@@ -360,7 +487,7 @@
       const y = padT + i * rowH;
       const pct = it.schools.length / n;
       const bw = Math.max(2, pct * barMax);
-      svg += `<g class="res-bar-row" data-res-id="${it.id}" style="cursor:pointer;">
+      svg += `<g class="res-bar-row svg-row-hover" data-res-id="${it.id}" style="cursor:pointer;">
         <text x="${padL - 8}" y="${y + 20}" text-anchor="end" font-size="11.5" font-weight="600" fill="#1E293B">${esc(it.label)}</text>
         <rect x="${padL}" y="${y + 8}" width="${barMax}" height="15" fill="#E9EEF4" />
         <rect x="${padL}" y="${y + 8}" width="${bw.toFixed(1)}" height="15" fill="${it.col}" />
@@ -377,8 +504,9 @@
       el.addEventListener("click", () => {
         const it = items.find((x) => x.id === el.dataset.resId);
         dd.classList.remove("hidden");
+        const extraNote = it.id === "langs" ? "（另王華湘 26/27 申辦中）" : "";
         dd.innerHTML = `
-          <div class="drilldown-title">${esc(it.label)}（符合 ${it.schools.length} 校，點擊檢視檔案）：</div>
+          <div class="drilldown-title">${esc(it.label)}（符合 ${it.schools.length} 校${extraNote}，點擊檢視檔案）：</div>
           <div class="quadrant-chips">${it.schools.map((s) => `<button type="button" class="school-link-chip" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.short_name)}${it.id === "langs" ? ` (${s.langs.join("/")})` : it.id === "apl" ? ` (${fmtWan(s.apl_hkd)})` : ""}</button>`).join("") || "無"}</div>
         `;
       });
@@ -403,14 +531,12 @@
     const barMax = W - padL - padR;
 
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:720px;height:auto;display:block;">`;
-    // Legend
     let lx = padL;
     segs.forEach((sg) => {
       svg += `<rect x="${lx}" y="6" width="11" height="10" fill="${sg.col}" />`;
       svg += `<text x="${lx + 15}" y="15" font-size="11" font-weight="600" fill="#1E293B">${sg.lbl}</text>`;
       lx += 116;
     });
-    // Vertical grid at 25/50/75/100
     [25, 50, 75, 100].forEach((v) => {
       const gx = padL + (v / 100) * barMax;
       svg += `<line x1="${gx.toFixed(1)}" y1="${padT - 4}" x2="${gx.toFixed(1)}" y2="${H - 10}" stroke="#E2E8F0" stroke-width="1" />`;
@@ -419,7 +545,9 @@
     rated.forEach((s, i) => {
       const y = padT + i * rowH;
       const ac = s.academic;
-      svg += `<g style="cursor:pointer;" data-open-dossier="${s.sid}">`;
+      const d = ac.dims;
+      const tip = `<strong>#${esc(ac.rank_label)} ${esc(s.name)}（${ac.score_total}/100）</strong><div>${esc(s.subzone)}｜${esc(ac.banding_ref)}｜${esc(ac.tier)}</div><div>升學 <b>${d.admission}</b>/30 · 拔尖 <b>${d.elite}</b>/25 · 厚度 <b>${d.breadth}</b>/25</div><div>多元 <b>${d.diversity}</b>/10 · 透明 <b>${d.transparency}</b>/10</div>`;
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${s.sid}" data-tip="${esc(tip)}">`;
       svg += `<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">#${esc(ac.rank_label)} ${esc(s.short_name)} (${esc(zoneShort(s.subzone))})</text>`;
       let curX = padL;
       segs.forEach((sg) => {
@@ -505,7 +633,7 @@
 
   function renderDseMetricChart(list) {
     const m = STATE.dseMetric;
-    let items = [], bench = null, benchLbl = "", unit = "", maxV = 100;
+    let items = [], bench = null, benchLbl = "", maxV = 100;
 
     if (m === "total") {
       items = list.filter((s) => s.academic.score_total != null).map((s) => ({ s, val: s.academic.score_total, lbl: `${s.academic.score_total} 分` }));
@@ -514,15 +642,12 @@
       items = list.filter((s) => s.academic.kpi_num.dse_332a2 != null).map((s) => ({ s, val: s.academic.kpi_num.dse_332a2, lbl: s.academic.kpi_num.dse_332a2_lbl }));
       bench = DATA.meta.hk_bench_332a2;
       benchLbl = `2026 全港日校 332A2 基準 (${bench}%)`;
-      unit = "%";
     } else if (m === "degree") {
       items = list.filter((s) => s.academic.kpi_num.degree != null).map((s) => ({ s, val: s.academic.kpi_num.degree, lbl: s.academic.kpi_num.degree_lbl }));
-      unit = "%";
     } else {
       items = list.filter((s) => s.academic.kpi_num.dse_222a2 != null).map((s) => ({ s, val: s.academic.kpi_num.dse_222a2, lbl: `${s.academic.kpi_num.dse_222a2}%` }));
       bench = DATA.meta.hk_bench_222a2;
       benchLbl = `2026 全港日校 222A2 基準 (${bench}%)`;
-      unit = "%";
     }
     items.sort((a, b) => b.val - a.val);
 
@@ -531,7 +656,7 @@
       return;
     }
 
-    const W = 1080, rowH = 28, padL = 185, padR = 195, padT = bench != null ? 30 : 12;
+    const W = 1080, rowH = 28, padL = 185, padR = 205, padT = bench != null ? 30 : 12;
     const H = padT + items.length * rowH + 14;
     const barMax = W - padL - padR;
 
@@ -551,7 +676,9 @@
       const y = padT + i * rowH;
       const bw = Math.max(3, (it.val / maxV) * barMax);
       const col = bench != null && it.val < bench ? "#7E2231" : fundGrp(it.s.funding_type) === "直資" ? "#9C7B38" : "#153154";
-      svg += `<g style="cursor:pointer;" data-open-dossier="${it.s.sid}">
+      const kn = it.s.academic.kpi_num;
+      const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}</strong><div>${esc(it.s.subzone)}｜${esc(it.s.academic.tier)}（${esc(fmtRank(it.s.academic))}）</div><div>332A2：<b>${esc(kn.dse_332a2_lbl)}</b></div><div>大學學士：<b>${esc(kn.degree_lbl)}</b></div>`;
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
         <text x="${padL - 8}" y="${y + 17}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)} (${esc(zoneShort(it.s.subzone))})</text>
         <rect x="${padL}" y="${y + 6}" width="${bw.toFixed(1)}" height="15" fill="${col}" />
         <text x="${(padL + bw + 7).toFixed(1)}" y="${y + 17}" font-size="11" font-weight="700" fill="#1E293B" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">${esc(it.lbl)}</text>
@@ -563,7 +690,6 @@
 
   // ==================== TAB 3: ECA HEATMAP & DOMAINS ====================
   function renderECA(list) {
-    // Summary bar chart of 5-star flagship counts per domain
     const W = 1040, H = 98;
     const colW = W / 6;
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border:1px solid #D5DCE6;background:#FCFDFE;">`;
@@ -573,12 +699,11 @@
       const avg = list.length ? (list.reduce((a, s) => a + s.eca.domain_ratings[d.key], 0) / list.length).toFixed(2) : "0";
       const x = i * colW;
       const isAct = STATE.ecaDomain === d.key;
-      svg += `<g style="cursor:pointer;" data-pick-domain="${d.key}">`;
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-pick-domain="${d.key}">`;
       svg += `<rect x="${x + 4}" y="6" width="${colW - 8}" height="${H - 12}" fill="${isAct ? "#EDF3FA" : "#FFFFFF"}" stroke="${isAct ? "#0B1E36" : "#D5DCE6"}" stroke-width="${isAct ? 1.6 : 1}" />`;
       svg += `<text x="${x + colW / 2}" y="25" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0B1E36">${esc(d.short)}</text>`;
       svg += `<text x="${x + colW / 2}" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#0D533B">${c5} 校領軍</text>`;
       svg += `<text x="${x + colW / 2}" y="64" text-anchor="middle" font-size="10.5" fill="#475569">4分強項 ${c4} 校｜均 ${avg}</text>`;
-      // Mini fill bar at bottom
       const bw = Math.min(1, c5 / Math.max(1, list.length)) * (colW - 28);
       svg += `<rect x="${x + 14}" y="74" width="${colW - 28}" height="6" fill="#E6ECF2" />`;
       svg += `<rect x="${x + 14}" y="74" width="${bw.toFixed(1)}" height="6" fill="#0D533B" />`;
@@ -602,16 +727,16 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th class="col-center" style="width:44px;">比較</th>
-                <th style="min-width:175px;">學校名稱·社區</th>
-                <th class="col-center" style="width:68px;">體育</th>
-                <th class="col-center" style="width:68px;">音藝</th>
-                <th class="col-center" style="width:68px;">STEAM</th>
-                <th class="col-center" style="width:68px;">語文</th>
-                <th class="col-center" style="width:68px;">領袖</th>
-                <th class="col-center" style="width:68px;">交流</th>
-                <th style="width:110px;">六域總分</th>
-                <th style="min-width:240px;">核心特色標籤</th>
+                <th class="col-center" style="width:40px;">比較</th>
+                <th style="min-width:165px;">學校名稱·社區</th>
+                <th class="col-center" style="width:60px;">體育</th>
+                <th class="col-center" style="width:60px;">音藝</th>
+                <th class="col-center" style="width:64px;">STEAM</th>
+                <th class="col-center" style="width:60px;">語文</th>
+                <th class="col-center" style="width:60px;">領袖</th>
+                <th class="col-center" style="width:60px;">交流</th>
+                <th style="width:105px;">六域總分</th>
+                <th style="min-width:210px;">核心特色標籤</th>
               </tr>
             </thead>
             <tbody>
@@ -702,7 +827,9 @@
       svg += `<rect x="${padL + 145}" y="5" width="11" height="10" fill="#9C7B38"/><text x="${padL + 161}" y="14" font-size="11" font-weight="600" fill="#1E293B">26–27 預算總額</text>`;
       items.forEach((it, i) => {
         const y = padT + i * rowH;
-        svg += `<g style="cursor:pointer;" data-open-dossier="${it.s.sid}">`;
+        const yoyStr = it.yoy != null ? `${it.yoy >= 0 ? "+" : ""}${it.yoy.toFixed(1)}%` : "—";
+        const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}</strong><div>25–26 實支：<b>HK$${fmtHKD(it.a25, 2)}</b></div><div>26–27 預算：<b>HK$${fmtHKD(it.b26, 2)}</b></div><div>按年變動：<b>${yoyStr}</b></div>`;
+        svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">`;
         svg += `<text x="${padL - 8}" y="${y + 19}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)} (${esc(zoneShort(it.s.subzone))})</text>`;
         if (it.a25 != null) {
           const w1 = Math.max(2, (it.a25 / maxVal) * barMax);
@@ -727,7 +854,8 @@
         const endX = padL + ((clamped - capNeg) / (capPos - capNeg)) * barMax;
         const bx = Math.min(zeroX, endX), bw = Math.max(2, Math.abs(endX - zeroX));
         const col = it.yoy >= 0 ? "#0D533B" : "#7E2231";
-        svg += `<g style="cursor:pointer;" data-open-dossier="${it.s.sid}">
+        const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}</strong><div>25–26 實支：<b>HK$${fmtHKD(it.a25, 0)}</b> → 26–27 預算：<b>HK$${fmtHKD(it.b26, 0)}</b></div><div>按年變動：<b>${it.yoy >= 0 ? "+" : ""}${it.yoy.toFixed(1)}%</b></div>`;
+        svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
           <text x="${padL - 8}" y="${y + 16}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)}</text>
           <rect x="${bx.toFixed(1)}" y="${y + 5}" width="${bw.toFixed(1)}" height="13" fill="${col}" />
           <text x="${(it.yoy >= 0 ? endX + 6 : bx - 6).toFixed(1)}" y="${y + 16}" text-anchor="${it.yoy >= 0 ? "start" : "end"}" font-size="10.5" font-weight="700" fill="${col}">${it.yoy >= 0 ? "+" : ""}${it.yoy.toFixed(1)}%</text>
@@ -769,7 +897,9 @@
       const wL = (it.pLoc / 100) * barMax;
       const wN = (it.pNl / 100) * barMax;
       const wO = (it.pOth / 100) * barMax;
-      svg += `<g style="cursor:pointer;" data-open-dossier="${it.s.sid}">
+      const f = it.s.finance;
+      const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}（25–26 總實支 ${fmtWan(f.actual_2526_total)}）</strong><div>本地 1.1：<b>${fmtWan(f.actual_2526_local || 0)}</b> (${it.pLoc.toFixed(1)}%)</div><div>境外＋舊姊妹：<b>${fmtWan(f.actual_2526_nonlocal_combined || 0)}</b> (${it.pNl.toFixed(1)}%)</div>${f.actual_2526_other_ledger > 0 ? `<div>設備/總帳差額：<b>${fmtWan(f.actual_2526_other_ledger)}</b> (${it.pOth.toFixed(1)}%)</div>` : ""}`;
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
         <text x="${padL - 7}" y="${y + 15}" text-anchor="end" font-size="11" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)}</text>
         <rect x="${padL}" y="${y + 4}" width="${wL.toFixed(1)}" height="13" fill="#153154" />
         <rect x="${(padL + wL).toFixed(1)}" y="${y + 4}" width="${wN.toFixed(1)}" height="13" fill="#9C7B38" />
@@ -800,7 +930,8 @@
       const y = padT + i * rowH;
       const v = s.finance.eslasg_2627_num;
       const bw = Math.max(3, (v / maxV) * barMax);
-      svg += `<g style="cursor:pointer;" data-open-dossier="${s.sid}">
+      const tip = `<strong>${esc(s.sid)} ${esc(s.name)}</strong><div>26–27 ESLASG：<b>HK$${fmtHKD(v, 0)}</b></div><div style='color:#CBD5E1;margin-top:2px;'>${esc(s.finance.other_grants.eslasg_2627.slice(0, 110))}…</div>`;
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${s.sid}" data-tip="${esc(tip)}">
         <text x="${padL - 7}" y="${y + 16}" text-anchor="end" font-size="11" font-weight="600" fill="#0B1E36">${esc(s.sid)} ${esc(s.short_name)}</text>
         <rect x="${padL}" y="${y + 5}" width="${bw.toFixed(1)}" height="14" fill="#0D533B" />
         <text x="${(padL + bw + 6).toFixed(1)}" y="${y + 16}" font-size="10.5" font-weight="700" fill="#0D533B">HK$${fmtHKD(v, 0)}</text>
@@ -876,7 +1007,7 @@
       const bw = Math.max(2, (cnt / denom) * bMax);
       const y = pT + i * rH;
       const act = STATE.exRegion === rn;
-      svg1 += `<g style="cursor:pointer;" data-pick-region="${esc(rn)}">
+      svg1 += `<g class="svg-row-hover" style="cursor:pointer;" data-pick-region="${esc(rn)}">
         ${act ? `<rect x="2" y="${y}" width="${W1 - 4}" height="${rH - 4}" fill="#EDF3FA" stroke="#0B1E36" />` : ""}
         <text x="${pL - 8}" y="${y + 23}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(rn)}</text>
         <rect x="${pL}" y="${y + 10}" width="${bMax}" height="16" fill="#E6ECF2" />
@@ -887,7 +1018,6 @@
     svg1 += "</svg>";
     document.getElementById("ex-region-chart").innerHTML = svg1;
 
-    // Sister school count chart
     const sisRanked = [...list].filter((s) => s.exchanges.sister_count > 0).sort((a, b) => b.exchanges.sister_count - a.exchanges.sister_count || a.sid.localeCompare(b.sid));
     const W2 = 540, rH2 = 22, pL2 = 115, pR2 = 54, pT2 = 8;
     const H2 = pT2 + sisRanked.length * rH2 + 8;
@@ -896,7 +1026,9 @@
     sisRanked.forEach((s, i) => {
       const y = pT2 + i * rH2;
       const bw = Math.max(4, (s.exchanges.sister_count / maxSis) * (W2 - pL2 - pR2));
-      svg2 += `<g style="cursor:pointer;" data-open-dossier="${s.sid}">
+      const preview = s.exchanges.sister_schools.slice(0, 3).join("；") + (s.exchanges.sister_count > 3 ? "…" : "");
+      const tip = `<strong>${esc(s.sid)} ${esc(s.name)}（${s.exchanges.sister_count} 所）</strong><div style='color:#CBD5E1;'>${esc(preview)}</div>`;
+      svg2 += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${s.sid}" data-tip="${esc(tip)}">
         <text x="${pL2 - 7}" y="${y + 14}" text-anchor="end" font-size="11" font-weight="600" fill="#0B1E36">${esc(s.sid)} ${esc(s.short_name)}</text>
         <rect x="${pL2}" y="${y + 4}" width="${bw.toFixed(1)}" height="12" fill="${s.exchanges.sister_count >= 5 ? "#0B1E36" : "#4F7CAC"}" />
         <text x="${(pL2 + bw + 6).toFixed(1)}" y="${y + 14}" font-size="10.5" font-weight="700" fill="#0B1E36">${s.exchanges.sister_count} 所</text>
@@ -905,7 +1037,6 @@
     svg2 += "</svg>";
     document.getElementById("ex-sister-chart").innerHTML = svg2;
 
-    // Compact scannable exchange list (text hidden inside <details>)
     const q = document.getElementById("ex-search").value.trim().toLowerCase();
     const fReg = document.getElementById("ex-filter-region").value;
     const rows = list.filter((s) => {
@@ -953,7 +1084,6 @@
 
   // ==================== TAB 6: GUIDE, PROFILES & AUDIT ====================
   function renderGuideAndProfiles(list) {
-    // Talent tabs
     document.getElementById("talent-tabs").innerHTML = DATA.talent_profiles
       .map((tp) => `<button type="button" class="talent-tab-btn ${tp.id === STATE.talentId ? "active" : ""}" data-talent-id="${tp.id}">${esc(tp.title)}</button>`)
       .join("");
@@ -979,7 +1109,6 @@
       </div>
     `;
 
-    // Compact visual profile cards
     const q = document.getElementById("prof-search").value.trim().toLowerCase();
     const sortBy = document.getElementById("prof-sort").value;
     let cards = list.filter((s) => !q || `${s.sid} ${s.name} ${s.subzone} ${s.address} ${s.tagline} ${s.tags.join(" ")} ${s.langs.join(" ")}`.toLowerCase().includes(q));
@@ -995,6 +1124,7 @@
       .map((s) => {
         const r = s.eca.domain_ratings;
         const ac = s.academic;
+        const cc = completenessCount(s);
         return `<article class="profile-card">
           <div class="profile-card-top">
             <div class="profile-head-row">
@@ -1018,13 +1148,13 @@
           </div>
           <div class="profile-card-footer">
             <label class="compare-check"><input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} />並排比較</label>
+            <span class="audit-pill ${cc === 4 ? "is-ok" : ""}" title="4 項核心公開文件完備度（DSE／25-26實支／26-27預算／ESLASG）">公開 ${cc}/4</span>
             <button type="button" class="btn btn-primary btn-sm" data-open-dossier="${s.sid}">圖表檔案</button>
           </div>
         </article>`;
       })
       .join("");
 
-    // Methodology
     document.getElementById("methodology-list").innerHTML = DATA.methodology
       .map((m) => `<div class="method-item"><div class="method-cat">${esc(m.category)}</div><h4>${esc(m.item)}</h4><p>${esc(m.detail)}</p></div>`)
       .join("");
@@ -1066,25 +1196,38 @@
       .join("");
   }
 
-  // ==================== SINGLE SCHOOL DOSSIER MODAL (Chart-First + Accordions) ====================
+  // ==================== SINGLE SCHOOL DOSSIER MODAL ====================
   function openDossier(sid) {
     const s = SCHOOL_MAP[sid];
     if (!s) return;
+    hideGlobalTip();
     STATE.dossierSid = sid;
     const ac = s.academic, f = s.finance, r = s.eca.domain_ratings, ex = s.exchanges;
+    const comp = s.completeness || {};
     const isCmp = STATE.compareIds.includes(s.sid);
     const schoolPdfs = DATA.pdfs.filter((p) => p.sid === s.sid);
+    const hasAsrSupp = ac.verbatim.asr_supplement && ac.verbatim.asr_supplement !== "—" && ac.verbatim.asr_supplement.length > 3;
+    const langTag = s.langs.length ? `<span class="badge badge-ok">第三外語：${esc(s.langs.join("·"))}</span>` : s.lang_note ? `<span class="badge badge-warn">第三外語：${esc(s.lang_note)}</span>` : "";
 
     document.getElementById("dossier-modal-content").innerHTML = `
       <div class="dossier-top-head">
         <div>
           <h2 class="dossier-title" id="dossier-title">${esc(s.sid)}. ${esc(s.name)}</h2>
           <div class="dossier-sub">${esc(s.en_name)} · ${esc(s.subzone)}（${esc(s.address)}）· <a href="${esc(s.website)}" target="_blank" rel="noopener noreferrer">官方網站 ↗</a></div>
-          <div class="tag-row">
+          <div class="tag-row" style="margin-bottom:7px;">
             <span class="badge ${fundCls(s.funding_type)}">${esc(s.funding_type)}</span>
             <span class="badge badge-tier3">${esc(s.moi_detail || s.moi)}</span>
             <span class="badge ${tierCls(ac.tier)}">${esc(ac.tier)}（${esc(fmtRank(ac))}）</span>
+            ${langTag}
             ${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}
+          </div>
+          <div class="audit-dots">
+            <span style="font-size:11px;font-weight:700;color:#64748B;">核校透明度：</span>
+            <span class="audit-pill ${comp.dse26 ? "is-ok" : ""}">2026 DSE ${comp.dse26 ? "✓" : "缺"}</span>
+            <span class="audit-pill ${comp.lwl2526 ? "is-ok" : ""}">25-26 實支 ${comp.lwl2526 ? "✓" : "缺"}</span>
+            <span class="audit-pill ${comp.lwl2627 ? "is-ok" : ""}">26-27 預算 ${comp.lwl2627 ? "✓" : "缺"}</span>
+            <span class="audit-pill ${comp.eslasg2627 ? "is-ok" : ""}">ESLASG ${comp.eslasg2627 ? "✓" : "缺"}</span>
+            <span class="audit-pill is-ok">${schoolPdfs.length} 份 PDF</span>
           </div>
         </div>
         <div>
@@ -1128,7 +1271,7 @@
       </details>
 
       <details class="accordion-panel">
-        <summary><span class="acc-title">展開：2026 DSE 完整指標與官網逐字原文摘錄</span><span class="acc-badge">${esc(ac.verbatim.pub_class)}</span></summary>
+        <summary><span class="acc-title">展開：2026 DSE 完整指標、官網原文與 25–26 年報 PDF 補充</span><span class="acc-badge">${esc(ac.verbatim.pub_class)}</span></summary>
         <div class="acc-body">
           <div class="kv-grid" style="margin-bottom:10px;">
             <div class="kv-box"><h5>綜合定位</h5><p>${esc(ac.positioning)}</p></div>
@@ -1137,7 +1280,9 @@
             <div class="kv-box"><h5>須留意與數據來源</h5><p>${esc(ac.metrics.caveats)}<br/><span class="sub-caption">${esc(ac.metrics.sources)}</span></p></div>
           </div>
           <div style="font-size:12px;color:#475569;">${ac.verbatim.pub_urls.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">官方來源連結 ${i + 1} ↗</a>`).join(" · ")}</div>
+          <div class="verbatim-label">一、官網公開網頁逐字原文摘錄：</div>
           <div class="verbatim-box">${esc(ac.verbatim.web_verbatim || "（官網未公布相關文字）")}</div>
+          ${hasAsrSupp ? `<div class="verbatim-label">二、2025–2026 學校周年報告 PDF 內載原文補充：</div><div class="verbatim-box is-asr">${esc(ac.verbatim.asr_supplement)}</div>` : ""}
         </div>
       </details>
 
@@ -1178,6 +1323,15 @@
 
     document.getElementById("dossier-modal").classList.remove("hidden");
     document.body.style.overflow = "hidden";
+    document.getElementById("dossier-modal").scrollTop = 0;
+  }
+
+  function stepDossier(delta) {
+    const list = scopedSchools();
+    const pool = list.length ? list : ALL_SCHOOLS;
+    const idx = pool.findIndex((s) => s.sid === STATE.dossierSid);
+    const nextIdx = idx < 0 ? 0 : (idx + delta + pool.length) % pool.length;
+    openDossier(pool[nextIdx].sid);
   }
 
   function closeDossier() {
@@ -1185,12 +1339,14 @@
     document.body.style.overflow = "";
   }
 
-  // ==================== COMPARE MODAL ====================
+  // ==================== UPGRADED COMPARE MODAL ====================
   function toggleCompare(sid) {
     const idx = STATE.compareIds.indexOf(sid);
     if (idx >= 0) STATE.compareIds.splice(idx, 1);
     else {
-      if (STATE.compareIds.length >= 3) { alert("並排比較最多可選取 3 所中學。"); syncCompareUI(); return; }
+      if (STATE.compareIds.length >= 3) {
+        STATE.compareIds.shift();
+      }
       STATE.compareIds.push(sid);
     }
     syncCompareUI();
@@ -1212,40 +1368,140 @@
   }
 
   function openCompareModal() {
-    if (STATE.compareIds.length < 2) { alert("請先勾選 2 至 3 所中學再開啟並排比較。"); return; }
-    const list = STATE.compareIds.map((id) => SCHOOL_MAP[id]);
+    hideGlobalTip();
+    // Auto-populate a sensible TKO default matchup if fewer than 2 schools selected — zero alert interruption!
+    if (STATE.compareIds.length === 0) {
+      STATE.compareIds = ["02", "20", "03"];
+      syncCompareUI();
+    } else if (STATE.compareIds.length === 1) {
+      const fallback = STATE.compareIds[0] === "03" ? "20" : "03";
+      STATE.compareIds.push(fallback);
+      syncCompareUI();
+    }
+    renderCompareModalBody();
+    document.getElementById("compare-modal").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  }
+
+  function renderCompareModalBody() {
+    const list = STATE.compareIds.map((id) => SCHOOL_MAP[id]).filter(Boolean);
     const palette = ["#153154", "#7E2231", "#0D533B"];
-    const radar = buildRadarSVG(list.map((s, i) => ({ label: s.name, ratings: s.eca.domain_ratings, color: palette[i], fillOpacity: 0.16 })), 260);
-    const legend = list.map((s, i) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;"><span style="width:14px;height:14px;background:${palette[i]};display:inline-block;"></span><strong>${esc(s.sid)} ${esc(s.name)}</strong>（${esc(zoneShort(s.subzone))}｜六域 ${s.eca.domain_total}/30）</div>`).join("");
+    const radar = buildRadarSVG(list.map((s, i) => ({ label: s.name, ratings: s.eca.domain_ratings, color: palette[i], fillOpacity: 0.16 })), 245);
+    const acadSvg = buildCompareAcadSVG(list, palette);
+
+    const optHtml = (selId, allowEmpty) => {
+      let h = allowEmpty ? `<option value="">（不選取第三校）</option>` : "";
+      ALL_SCHOOLS.forEach((s) => {
+        h += `<option value="${s.sid}" ${s.sid === selId ? "selected" : ""}>${esc(s.sid)} ${esc(s.short_name)} · ${esc(zoneShort(s.subzone))} (${s.academic.score_total ?? "從缺"}分)</option>`;
+      });
+      return h;
+    };
+
+    const bestNum = (getter) => {
+      const vals = list.map(getter).filter((v) => v != null && !Number.isNaN(v));
+      return vals.length >= 2 ? Math.max(...vals) : null;
+    };
+    const bestAcad = bestNum((s) => s.academic.score_total);
+    const bestEca = bestNum((s) => s.eca.domain_total);
+    const bestB26 = bestNum((s) => s.finance.budget_2627_total);
+    const bestSis = bestNum((s) => s.exchanges.sister_count);
 
     const rows = [
-      ["社區／類別／教學語言", (s) => `${esc(s.subzone)}｜${esc(s.funding_type)}｜${esc(s.moi)}`],
-      ["2026 學業排名與總分", (s) => `<strong>${esc(fmtRank(s.academic))}</strong>（${s.academic.score_total ?? "從缺"}/100，${esc(s.academic.tier)}）`],
-      ["332A2 門檻 ／ 學士率", (s) => `${esc(s.academic.kpi_num.dse_332a2_lbl)} ／ ${esc(s.academic.kpi_num.degree_lbl)}`],
-      ["課外活動六域總分", (s) => `<strong>${s.eca.domain_total} / 30</strong>`],
-      ...DOMAINS.map((d) => [d.short, (s) => ratingChip(s.eca.domain_ratings[d.key])]),
-      ["核心特色標籤", (s) => `<div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>`],
-      ["25–26 實支 ／ 26–27 預算", (s) => `${fmtWan(s.finance.actual_2526_total)} ／ <strong>${fmtWan(s.finance.budget_2627_total)}</strong>`],
-      ["26–27 ESLASG ／ 姊妹校", (s) => `${fmtWan(s.finance.eslasg_2627_num)} ／ ${s.exchanges.sister_count} 所`],
+      ["社區／類別／教學語言", (s) => ({ html: `${esc(s.subzone)}｜${esc(s.funding_type)}｜${esc(s.moi)}`, best: false })],
+      ["2026 學業總分與排名", (s) => ({ html: `<strong>${s.academic.score_total ?? "從缺"}/100</strong>（${esc(fmtRank(s.academic))} · ${esc(s.academic.tier)}）`, best: bestAcad != null && s.academic.score_total === bestAcad })],
+      ["332A2 門檻 ／ 學士率", (s) => ({ html: `${esc(s.academic.kpi_num.dse_332a2_lbl)} ／ ${esc(s.academic.kpi_num.degree_lbl)}`, best: false })],
+      ["課外活動六域總分", (s) => ({ html: `<strong>${s.eca.domain_total} / 30</strong>`, best: bestEca != null && s.eca.domain_total === bestEca })],
+      ...DOMAINS.map((d) => {
+        const bDom = bestNum((s) => s.eca.domain_ratings[d.key]);
+        return [d.short, (s) => ({ html: ratingChip(s.eca.domain_ratings[d.key]), best: bDom != null && s.eca.domain_ratings[d.key] === bDom && list.some((x) => x.eca.domain_ratings[d.key] < bDom) })];
+      }),
+      ["核心特色標籤", (s) => ({ html: `<div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>`, best: false })],
+      ["25–26 實支 ／ 26–27 預算", (s) => ({ html: `${fmtWan(s.finance.actual_2526_total)} ／ <strong>${fmtWan(s.finance.budget_2627_total)}</strong>`, best: bestB26 != null && s.finance.budget_2627_total === bestB26 })],
+      ["26–27 ESLASG ／ 姊妹校", (s) => ({ html: `${fmtWan(s.finance.eslasg_2627_num)} ／ ${s.exchanges.sister_count} 所`, best: bestSis != null && s.exchanges.sister_count === bestSis && bestSis > 0 })],
     ];
 
     document.getElementById("compare-modal-content").innerHTML = `
-      <h2 class="dossier-title" id="compare-title" style="margin-bottom:12px;">多校並排實證比較（${list.length} 校）</h2>
-      <div class="compare-radar-wrap"><div>${radar}</div><div>${legend}</div></div>
+      <div class="cmp-controls-bar">
+        <div class="cmp-preset-row">
+          <span class="scope-label">將軍澳熱門組合：</span>
+          ${COMPARE_PRESETS.map((pr, idx) => `<button type="button" class="cmp-preset-btn" data-cmp-preset="${idx}">${esc(pr.label)}</button>`).join("")}
+        </div>
+        <div class="cmp-select-grid">
+          <div class="cmp-select-slot">
+            <label style="color:${palette[0]};">■ 學校 A（主對照）</label>
+            <select class="form-select" data-cmp-slot="0">${optHtml(STATE.compareIds[0], false)}</select>
+          </div>
+          <div class="cmp-select-slot">
+            <label style="color:${palette[1]};">■ 學校 B（對照校）</label>
+            <select class="form-select" data-cmp-slot="1">${optHtml(STATE.compareIds[1], false)}</select>
+          </div>
+          <div class="cmp-select-slot">
+            <label style="color:${palette[2]};">■ 學校 C（可選第三校）</label>
+            <select class="form-select" data-cmp-slot="2">${optHtml(STATE.compareIds[2] || "", true)}</select>
+          </div>
+        </div>
+      </div>
+
+      <div class="compare-visual-grid">
+        <div class="compare-chart-card" style="text-align:center;">
+          <h4>課外活動六大範疇疊加雷達（滿分 5）</h4>
+          ${radar}
+        </div>
+        <div class="compare-chart-card">
+          <h4>2026 學業五維度分數並排對比</h4>
+          ${acadSvg}
+        </div>
+      </div>
+
       <div class="table-wrap">
         <table class="data-table">
-          <thead><tr><th style="width:160px;">指標</th>${list.map((s) => `<th>${esc(s.sid)} ${esc(s.name)}</th>`).join("")}</tr></thead>
-          <tbody>${rows.map(([l, fn]) => `<tr><td><strong>${esc(l)}</strong></td>${list.map((s) => `<td>${fn(s)}</td>`).join("")}</tr>`).join("")}</tbody>
+          <thead>
+            <tr>
+              <th style="width:155px;">指標</th>
+              ${list.map((s, i) => `<th><span style="display:inline-block;width:9px;height:9px;background:${palette[i]};margin-right:6px;border:1px solid #fff;"></span>${esc(s.sid)} ${esc(s.name)}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(([l, fn]) => `<tr><td><strong>${esc(l)}</strong></td>${list.map((s) => { const res = fn(s); return `<td class="${res.best ? "cmp-best" : ""}">${res.html}</td>`; }).join("")}</tr>`).join("")}
+          </tbody>
         </table>
       </div>
     `;
-    document.getElementById("compare-modal").classList.remove("hidden");
-    document.body.style.overflow = "hidden";
   }
 
   function closeCompareModal() {
     document.getElementById("compare-modal").classList.add("hidden");
     document.body.style.overflow = "";
+  }
+
+  // ==================== Global Quick-Jump Search ====================
+  function renderQuickJump(query) {
+    const menu = document.getElementById("quick-jump-menu");
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      menu.classList.add("hidden");
+      menu.innerHTML = "";
+      return;
+    }
+    const matches = ALL_SCHOOLS.filter((s) =>
+      `${s.sid} ${s.name} ${s.short_name} ${s.en_name} ${s.subzone} ${s.address} ${s.tagline} ${s.tags.join(" ")} ${s.langs.join(" ")}`.toLowerCase().includes(q)
+    ).slice(0, 8);
+
+    if (!matches.length) {
+      menu.innerHTML = `<div style="padding:10px;font-size:12px;color:#64748B;">無符合「${esc(query)}」之學校</div>`;
+      menu.classList.remove("hidden");
+      return;
+    }
+    menu.innerHTML = matches
+      .map((s) => `<button type="button" class="qj-item" data-qj-sid="${s.sid}">
+        <div>
+          <span class="qj-name">${esc(s.sid)} ${esc(s.name)}</span>
+          <span class="qj-meta">${esc(s.subzone)}｜${esc(fundGrp(s.funding_type))}｜${esc(s.tags.slice(0, 2).join(" · "))}</span>
+        </div>
+        <span class="qj-scores">${s.academic.score_total ?? "從缺"}分 · 課${s.eca.domain_total}</span>
+      </button>`)
+      .join("");
+    menu.classList.remove("hidden");
   }
 
   // ==================== Events ====================
@@ -1255,6 +1511,7 @@
         STATE.activeTab = btn.dataset.tab;
         document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b === btn));
         document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${STATE.activeTab}`));
+        hideGlobalTip();
         window.scrollTo({ top: 0, behavior: "instant" });
       });
     });
@@ -1273,6 +1530,40 @@
       STATE.fund = btn.dataset.fund;
       document.querySelectorAll("#global-fund-pills .scope-pill").forEach((b) => b.classList.toggle("active", b === btn));
       refreshAll();
+    });
+
+    // Quick-jump search
+    const qjInput = document.getElementById("global-quick-jump");
+    const qjMenu = document.getElementById("quick-jump-menu");
+    qjInput.addEventListener("input", () => renderQuickJump(qjInput.value));
+    qjInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const first = qjMenu.querySelector("[data-qj-sid]");
+        if (first) {
+          openDossier(first.dataset.qjSid);
+          qjInput.value = "";
+          qjMenu.classList.add("hidden");
+        }
+      } else if (e.key === "Escape") {
+        qjMenu.classList.add("hidden");
+      }
+    });
+    qjMenu.addEventListener("click", (e) => {
+      const item = e.target.closest("[data-qj-sid]");
+      if (!item) return;
+      openDossier(item.dataset.qjSid);
+      qjInput.value = "";
+      qjMenu.classList.add("hidden");
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".quick-jump-wrap")) qjMenu.classList.add("hidden");
+    });
+
+    // Global shared hover tooltip delegation
+    document.addEventListener("mousemove", (e) => {
+      const host = e.target.closest("[data-tip]");
+      if (host) showGlobalTip(e, host.dataset.tip);
+      else hideGlobalTip();
     });
 
     // DSE metric switcher
@@ -1337,16 +1628,34 @@
     document.getElementById("btn-dock-compare").addEventListener("click", openCompareModal);
     document.getElementById("btn-dock-clear").addEventListener("click", () => { STATE.compareIds = []; syncCompareUI(); });
     document.getElementById("btn-close-dossier").addEventListener("click", closeDossier);
+    document.getElementById("btn-dossier-prev").addEventListener("click", () => stepDossier(-1));
+    document.getElementById("btn-dossier-next").addEventListener("click", () => stepDossier(1));
     document.getElementById("btn-close-compare").addEventListener("click", closeCompareModal);
     document.getElementById("dossier-modal").addEventListener("click", (e) => { if (e.target.id === "dossier-modal") closeDossier(); });
     document.getElementById("compare-modal").addEventListener("click", (e) => { if (e.target.id === "compare-modal") closeCompareModal(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDossier(); closeCompareModal(); } });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { closeDossier(); closeCompareModal(); }
+      if (!document.getElementById("dossier-modal").classList.contains("hidden")) {
+        if (e.key === "ArrowLeft") stepDossier(-1);
+        if (e.key === "ArrowRight") stepDossier(1);
+      }
+    });
 
     // Delegated interactive clicks
     document.addEventListener("click", (e) => {
       const rm = e.target.closest("[data-rm-compare]");
       if (rm) { toggleCompare(rm.dataset.rmCompare); return; }
       if (e.target.id === "btn-dossier-toggle-cmp") { toggleCompare(STATE.dossierSid); openDossier(STATE.dossierSid); return; }
+      const cpr = e.target.closest("[data-cmp-preset]");
+      if (cpr) {
+        const preset = COMPARE_PRESETS[Number(cpr.dataset.cmpPreset)];
+        if (preset) {
+          STATE.compareIds = [...preset.ids];
+          syncCompareUI();
+          renderCompareModalBody();
+        }
+        return;
+      }
       const pz = e.target.closest("[data-pick-zone]");
       if (pz) {
         const z = pz.dataset.pickZone;
@@ -1379,7 +1688,20 @@
     });
 
     document.addEventListener("change", (e) => {
-      if (e.target.matches("input[data-compare-cb]")) toggleCompare(e.target.dataset.compareCb);
+      if (e.target.matches("input[data-compare-cb]")) {
+        toggleCompare(e.target.dataset.compareCb);
+      } else if (e.target.matches("select[data-cmp-slot]")) {
+        const s0 = document.querySelector("select[data-cmp-slot='0']").value;
+        const s1 = document.querySelector("select[data-cmp-slot='1']").value;
+        const s2 = document.querySelector("select[data-cmp-slot='2']").value;
+        const next = [];
+        [s0, s1, s2].forEach((v) => { if (v && !next.includes(v)) next.push(v); });
+        if (next.length >= 2) {
+          STATE.compareIds = next;
+          syncCompareUI();
+          renderCompareModalBody();
+        }
+      }
     });
   }
 
