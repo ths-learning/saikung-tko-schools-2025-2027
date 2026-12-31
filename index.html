@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <!-- Authoritative Institutional Masthead -->
@@ -17,7 +17,7 @@
       <div class="masthead-left">
         <div class="eyebrow">TSEUNG KWAN O &amp; SAI KUNG SECONDARY SCHOOLS · EMPIRICAL VISUAL BRIEFING (2025–2027)</div>
         <h1 class="site-title">將軍澳及西貢區中學 2025–2027 實證分析平台</h1>
-        <p class="site-subtitle">將軍澳核心 24 校（寶琳 9·調景嶺 6·市中心 5·坑口 4）＋西貢 2 校｜16 幅互動圖表整合近三年文憑試（2024–2026）及 2026–27 課外實績，文字按需要展開</p>
+        <p class="site-subtitle">將軍澳核心 24 校（寶琳 9·調景嶺 6·市中心 5·坑口 4）＋西貢 2 校｜18 幅互動圖表整合近三年文憑試（2024–2026）、境外交流及 2026–27 課外實績，文字按需要展開</p>
       </div>
       <div class="masthead-right">
         <div class="meta-strip">
@@ -45,7 +45,7 @@
         <button type="button" class="nav-tab" data-tab="academic">二、近三年文憑試表現</button>
         <button type="button" class="nav-tab" data-tab="eca">三、六大課外活動表現</button>
         <button type="button" class="nav-tab" data-tab="finance">四、津貼開支與預算</button>
-        <button type="button" class="nav-tab" data-tab="exchanges">五、姊妹學校與交流</button>
+        <button type="button" class="nav-tab" data-tab="exchanges">五、境外交流機會</button>
         <button type="button" class="nav-tab" data-tab="guide">六、選校配對與審核</button>
       </div>
     </nav>
@@ -459,14 +459,46 @@
       </details>
     </section>
 
-    <!-- ==================== TAB 5: EXCHANGES ==================== -->
+    <!-- ==================== TAB 5: OUTBOUND EXCHANGE OPPORTUNITIES ==================== -->
     <section id="panel-exchanges" class="tab-panel">
+      <div class="kpi-grid kpi-grid-4" id="ex-kpi-grid"></div>
+
       <div class="two-col-grid">
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2 class="section-title">圖十二、交流地域涵蓋分佈（點按橫條篩選）</h2>
-              <p class="section-desc">按下方任一地域橫條，即時篩選下方學校交流清單。</p>
+              <h2 class="section-title">圖十二A、各校每年舉辦境外交流團數量對比</h2>
+              <p class="section-desc">嚴格只計離港學生團（已剔除線上交流、來港回訪及純教師團）；移至項目上可檢視行程明細，點按即開單校詳情。</p>
+            </div>
+            <div class="pill-switch pill-switch-sm" id="ex-trips-year-pills">
+              <button type="button" class="pill-btn active" data-ex-tyr="2526">25–26 實際舉辦</button>
+              <button type="button" class="pill-btn" data-ex-tyr="2627">26–27 計劃舉辦</button>
+            </div>
+          </div>
+          <div id="ex-trips-chart" class="chart-scroll-x"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖十二B、各校每年境外交流學生參加人次對比</h2>
+              <p class="section-desc">僅計學生人次（排除隨團教師，直資一條龍僅計中學部）；標示「+」為部分團未公開人數之核實下限，絕不推算。</p>
+            </div>
+            <div class="pill-switch pill-switch-sm" id="ex-students-year-pills">
+              <button type="button" class="pill-btn active" data-ex-syr="2526">25–26 實際人次</button>
+              <button type="button" class="pill-btn" data-ex-syr="2627">26–27 預算人次</button>
+            </div>
+          </div>
+          <div id="ex-students-chart" class="chart-scroll-x"></div>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖十三、境外交流地域涵蓋分佈（點按橫條篩選）</h2>
+              <p class="section-desc">按下方任一地域橫條，即時篩選下方學校境外交流清單。</p>
             </div>
           </div>
           <div id="ex-region-chart"></div>
@@ -475,7 +507,7 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2 class="section-title">圖十三、各校具名姊妹學校數量一覽（84 所次）</h2>
+              <h2 class="section-title">圖十四、各校具名姊妹學校數量一覽（84 所次）</h2>
               <p class="section-desc">涵蓋內地重點省市及海外美國／印尼姊妹學校；移至項目上可預覽名單，點按開啟詳情。</p>
             </div>
           </div>
@@ -486,20 +518,29 @@
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">各校姊妹學校與交流一覽清單（行程文字按需要展開）</h2>
-            <p class="section-desc">預設只顯示校名、交流評級、姊妹學校數目及涵蓋地域，按「展開名單與行程」查閱完整資料。</p>
+            <h2 class="section-title">各校境外交流機會與姊妹學校一覽清單（行程明細按需要展開）</h2>
+            <p class="section-desc">預設列示各校 25–26 及 26–27 交流團數、學生人次、姊妹學校數目與涵蓋地域，按「展開行程與名單」查閱各團詳情。</p>
           </div>
           <div class="result-counter" id="ex-count-label"></div>
         </div>
 
         <div class="filter-bar">
-          <input type="search" id="ex-search" class="form-input" placeholder="搜尋城市、國家或姊妹學校（北京、上海、杭州、冰島、巴黎、東歐、日本…）" />
+          <input type="search" id="ex-search" class="form-input" placeholder="搜尋城市、國家、交流團或姊妹學校（日本、澳洲、新加坡、歐洲、北京、上海、杭州…）" />
           <select id="ex-filter-region" class="form-select">
             <option value="all">全部交流地域</option>
             <option value="海外及亞太歐美">海外及亞太歐美</option>
             <option value="大灣區及廣東">大灣區及廣東</option>
             <option value="京津長三角及北方">京津長三角及北方</option>
             <option value="中西部及華南省市">中西部及華南省市</option>
+          </select>
+          <select id="ex-sort" class="form-select">
+            <option value="trips25_desc">按 25–26 交流團數（高至低）</option>
+            <option value="students25_desc">按 25–26 參加人次（高至低）</option>
+            <option value="trips26_desc">按 26–27 計劃團數（高至低）</option>
+            <option value="students26_desc">按 26–27 預算人次（高至低）</option>
+            <option value="sister_desc">按具名姊妹學校數目</option>
+            <option value="rating_desc">按境外交流評級</option>
+            <option value="sid">按學校編號（01–26）</option>
           </select>
         </div>
 
@@ -543,7 +584,7 @@
       <!-- Collapsible Methodology & Errata -->
       <details class="accordion-panel">
         <summary>
-          <span class="acc-title">展開研究方法、近三年全港基準、26–27 評分修訂與計算準則說明（14 項）</span>
+          <span class="acc-title">展開研究方法、近三年全港基準、26–27 評分修訂與計算準則說明（15 項）</span>
           <span class="acc-badge">方法學與核數透明度</span>
         </summary>
         <div class="acc-body">
@@ -645,7 +686,7 @@
     </div>
   </footer>
 
-  <script src="data/portal_data.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="data/portal_data.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
