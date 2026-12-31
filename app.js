@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Tseung Kwan O & Sai Kung Secondary Schools 2025-2027 Visual Analytics (v4)
-   Chart-First · Progressive Disclosure · 14 Visualizations · 26-27 ECA Recal
+   Tseung Kwan O & Sai Kung Secondary Schools 2025-2027 Visual Analytics (v6)
+   Chart-First · Progressive Disclosure · 16 Visualizations · 3-Yr DSE 24-26
    ========================================================================== */
 
 (function () {
@@ -43,15 +43,23 @@
 
   const STATE = {
     activeTab: "overview",
-    zone: "all",       // "all" | "tko" | exact subzone
-    fund: "all",       // "all" | "官立" | "資助" | "直資"
-    dseMetric: "total",// "total" | "332a2" | "degree" | "222a2"
+    zone: "all",        // "all" | "tko" | exact subzone
+    fund: "all",        // "all" | "官立" | "資助" | "直資"
+    dseMetric: "332a2", // "332a2" | "degree" | "222a2" | "total"
+    dseTrendMetric: "332a2", // "332a2" | "degree" | "222a2"
     ecaDomain: "matrix",
     finMode: "budget2627",
     exRegion: "all",
     talentId: DATA.talent_profiles[0].id,
     compareIds: [],
     dossierSid: null,
+  };
+
+  const YEARS_3 = ["2024", "2025", "2026"];
+  const YEAR_META = {
+    "2024": { short: "24", col: "#94A3B8", txt: "#475569" },
+    "2025": { short: "25", col: "#B58E43", txt: "#6E5118" },
+    "2026": { short: "26", col: "#153154", txt: "#0B1E36" },
   };
 
   // ==================== Helpers ====================
@@ -587,9 +595,70 @@
     document.getElementById("acad-stack-chart").innerHTML = svg;
   }
 
-  // ==================== TAB 2: ACADEMIC & DSE ====================
+  // ==================== TAB 2: 3-YEAR DSE & ACADEMIC ====================
+  function latestMetric3yr(s, field) {
+    const d3 = s.academic.dse_3yr || {};
+    for (let i = YEARS_3.length - 1; i >= 0; i--) {
+      const yr = YEARS_3[i];
+      if (d3[yr] && d3[yr][field] != null) return { val: d3[yr][field], yr };
+    }
+    return null;
+  }
+
+  function maxMetric3yr(s, field) {
+    const d3 = s.academic.dse_3yr || {};
+    const vals = YEARS_3.map((yr) => (d3[yr] ? d3[yr][field] : null)).filter((v) => v != null);
+    return vals.length ? Math.max(...vals) : -1;
+  }
+
+  function fmtIbSeries(d3) {
+    const pts = YEARS_3.filter((yr) => d3[yr] && d3[yr].ib_avg != null).map((yr) => ({ yr, v: d3[yr].ib_avg }));
+    if (!pts.length) return "";
+    if (pts.length === 1) return `${pts[0].yr.slice(2)}年 IB ${pts[0].v.toFixed(2)}`;
+    return "IB " + pts.map((p) => p.v.toFixed(1)).join("→");
+  }
+
+  function renderYrPillsCell(s, field, fallbackTxt, scopeSub) {
+    const d3 = s.academic.dse_3yr || {};
+    const vals = YEARS_3.map((yr) => ({ yr, v: d3[yr] ? d3[yr][field] : null }));
+    const hasAny = vals.some((x) => x.v != null);
+    const ibStr = field === "dse_332a2" ? fmtIbSeries(d3) : "";
+
+    if (hasAny) {
+      const pills = vals
+        .map(({ yr, v }) => {
+          const short = YEAR_META[yr].short;
+          if (v == null) {
+            return `<span class="yr-pill is-na" title="${yr} 年未公開精確百分比"><span class="yr-pill-tag">${short}</span><span class="yr-pill-val">—</span></span>`;
+          }
+          const noteKey = field === "dse_332a2" ? "dse_332a2_note" : field === "degree_rate" ? "degree_note" : "dse_222a2_note";
+          const note = d3[yr] && d3[yr][noteKey] ? d3[yr][noteKey] : "";
+          return `<span class="yr-pill yr-${short}" title="${yr} 年：${v.toFixed(1)}%${note ? "（" + esc(note) + "）" : ""}"><span class="yr-pill-tag">${short}</span><span class="yr-pill-val">${v.toFixed(1)}%</span></span>`;
+        })
+        .join("");
+      const subParts = [];
+      if (scopeSub) subParts.push(scopeSub);
+      if (ibStr) subParts.push(ibStr);
+      return `<div class="yr-series">${pills}</div>${subParts.length ? `<span class="sub-caption">${esc(subParts.join(" · "))}</span>` : ""}`;
+    }
+
+    if (ibStr) {
+      return `<span class="yr-ib-pill">${esc(ibStr)}</span><span class="sub-caption">${esc(fallbackTxt)}</span>`;
+    }
+    if (field === "dse_332a2") {
+      const sub222 = YEARS_3.map((yr) => (d3[yr] && d3[yr].dse_222a2 != null ? d3[yr].dse_222a2 : null));
+      if (sub222.filter((v) => v != null).length >= 2) {
+        const s222 = YEARS_3.filter((yr) => d3[yr] && d3[yr].dse_222a2 != null).map((yr) => `${d3[yr].dse_222a2.toFixed(1)}%`).join("→");
+        return `<span class="yr-muted-lbl">${esc(fallbackTxt)}</span><span class="sub-caption">222A2: ${esc(s222)}</span>`;
+      }
+    }
+    return `<span class="yr-muted-lbl">${esc(fallbackTxt)}</span>`;
+  }
+
   function renderAcademic(list) {
     renderDseMetricChart(list);
+    renderDseTrendChart(list);
+    renderIbAndStarsChart(list);
 
     const q = document.getElementById("acad-search").value.trim().toLowerCase();
     const fTier = document.getElementById("acad-filter-tier").value;
@@ -601,7 +670,9 @@
         else if (!s.academic.tier.includes(fTier)) return false;
       }
       if (q) {
-        const hay = `${s.sid} ${s.name} ${s.short_name} ${s.subzone} ${s.tagline} ${s.tags.join(" ")} ${s.academic.metrics.elite_highlights} ${s.academic.metrics.degree_rate}`.toLowerCase();
+        const d3 = s.academic.dse_3yr || {};
+        const hl3 = YEARS_3.map((yr) => (d3[yr] ? `${d3[yr].highlights || ""} ${d3[yr].dse_332a2_note || ""} ${d3[yr].degree_note || ""}` : "")).join(" ");
+        const hay = `${s.sid} ${s.name} ${s.short_name} ${s.subzone} ${s.moi} ${s.track} ${(s.academic.academic_tags || []).join(" ")} ${s.academic.trend_summary || ""} ${s.academic.metrics.elite_highlights} ${s.academic.metrics.degree_rate} ${hl3}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -609,8 +680,20 @@
 
     rows.sort((a, b) => {
       if (sortBy === "sid") return a.sid.localeCompare(b.sid);
-      if (sortBy === "eca_desc") return b.eca.domain_total - a.eca.domain_total || (a.academic.rank_num || 99) - (b.academic.rank_num || 99);
-      if (sortBy === "score_desc") return (b.academic.score_total ?? -1) - (a.academic.score_total ?? -1);
+      if (sortBy === "score_desc") return (b.academic.score_total ?? -1) - (a.academic.score_total ?? -1) || a.sid.localeCompare(b.sid);
+      if (sortBy === "dse332_desc") {
+        const av = latestMetric3yr(a, "dse_332a2")?.val ?? -1;
+        const bv = latestMetric3yr(b, "dse_332a2")?.val ?? -1;
+        return bv - av || (b.academic.score_total ?? -1) - (a.academic.score_total ?? -1);
+      }
+      if (sortBy === "deg_desc") {
+        const av = latestMetric3yr(a, "degree_rate")?.val ?? -1;
+        const bv = latestMetric3yr(b, "degree_rate")?.val ?? -1;
+        return bv - av || (b.academic.score_total ?? -1) - (a.academic.score_total ?? -1);
+      }
+      if (sortBy === "yrs_desc") {
+        return (b.academic.numeric_years_count || 0) - (a.academic.numeric_years_count || 0) || (a.academic.rank_num || 99) - (b.academic.rank_num || 99);
+      }
       return (a.academic.rank_num || 99) - (b.academic.rank_num || 99) || a.sid.localeCompare(b.sid);
     });
 
@@ -623,6 +706,9 @@
         const scoreBar = ac.score_total != null
           ? `<div class="inline-bar-wrap"><div class="inline-bar-track"><div class="inline-bar-fill" style="width:${ac.score_total}%"></div></div><span class="inline-bar-val">${ac.score_total}</span></div>`
           : `<span class="sub-caption">資料從缺</span>`;
+        const ny = ac.numeric_years_count || 0;
+        const nyCls = ny === 3 ? "badge-ok" : ny === 2 ? "badge-tier2" : ny === 1 ? "badge-tier3" : "badge-miss";
+        const acadTags = ac.academic_tags || [];
         return `<tr class="clickable-row" data-row-sid="${s.sid}">
           <td class="col-center" onclick="event.stopPropagation()"><input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} /></td>
           <td class="col-center"><strong>${esc(ac.rank_label)}</strong><span class="sub-caption">${esc(ac.banding_ref)}</span></td>
@@ -635,10 +721,10 @@
             <div style="margin-top:3px;"><span class="badge ${tierCls(ac.tier)}">${esc(ac.tier.replace("暫不列硬排名", "未評級"))}</span></div>
           </td>
           <td>${scoreBar}</td>
-          <td><strong>${esc(kn.dse_332a2_lbl)}</strong></td>
-          <td><strong>${esc(kn.degree_lbl)}</strong></td>
-          <td><div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div></td>
-          <td class="col-center" style="white-space:nowrap;"><strong>${s.eca.domain_total}</strong>/30${deltaBadge(s.eca.rating_delta)}</td>
+          <td>${renderYrPillsCell(s, "dse_332a2", kn.dse_332a2_lbl, "")}</td>
+          <td>${renderYrPillsCell(s, "degree_rate", kn.degree_lbl, kn.degree_scope)}</td>
+          <td><div class="tag-row">${acadTags.map((t) => `<span class="acad-tag-chip">${esc(t)}</span>`).join("")}</div></td>
+          <td class="col-center"><span class="badge ${nyCls}" title="2024–2026 三屆中具官方精確公開試比率之屆數">${ny}/3 屆</span></td>
         </tr>`;
       })
       .join("");
@@ -655,59 +741,343 @@
 
   function renderDseMetricChart(list) {
     const m = STATE.dseMetric;
-    let items = [], bench = null, benchLbl = "", maxV = 100;
+    const box = document.getElementById("dse-metric-chart");
 
     if (m === "total") {
-      items = list.filter((s) => s.academic.score_total != null).map((s) => ({ s, val: s.academic.score_total, lbl: `${s.academic.score_total} 分` }));
-      maxV = 100;
-    } else if (m === "332a2") {
-      items = list.filter((s) => s.academic.kpi_num.dse_332a2 != null).map((s) => ({ s, val: s.academic.kpi_num.dse_332a2, lbl: s.academic.kpi_num.dse_332a2_lbl }));
-      bench = DATA.meta.hk_bench_332a2;
-      benchLbl = `2026 全港日校 332A2 基準 (${bench}%)`;
-    } else if (m === "degree") {
-      items = list.filter((s) => s.academic.kpi_num.degree != null).map((s) => ({ s, val: s.academic.kpi_num.degree, lbl: s.academic.kpi_num.degree_lbl }));
-    } else {
-      items = list.filter((s) => s.academic.kpi_num.dse_222a2 != null).map((s) => ({ s, val: s.academic.kpi_num.dse_222a2, lbl: `${s.academic.kpi_num.dse_222a2}%` }));
-      bench = DATA.meta.hk_bench_222a2;
-      benchLbl = `2026 全港日校 222A2 基準 (${bench}%)`;
-    }
-    items.sort((a, b) => b.val - a.val);
-
-    if (!items.length) {
-      document.getElementById("dse-metric-chart").innerHTML = `<p class="sub-caption" style="padding:12px;">目前篩選範圍內，未有學校於 2026 公開此項精確百分比數值。</p>`;
+      const items = list
+        .filter((s) => s.academic.score_total != null)
+        .map((s) => ({ s, val: s.academic.score_total, lbl: `${s.academic.score_total} 分` }))
+        .sort((a, b) => b.val - a.val || a.s.sid.localeCompare(b.s.sid));
+      if (!items.length) {
+        box.innerHTML = `<p class="sub-caption" style="padding:12px;">目前篩選範圍內無已評級學校。</p>`;
+        return;
+      }
+      const W = 1080, rowH = 26, padL = 185, padR = 135, padT = 14;
+      const H = padT + items.length * rowH + 14;
+      const barMax = W - padL - padR;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:680px;height:auto;display:block;">`;
+      [20, 40, 60, 80, 100].forEach((v) => {
+        const gx = padL + (v / 100) * barMax;
+        svg += `<line x1="${gx.toFixed(1)}" y1="${padT - 2}" x2="${gx.toFixed(1)}" y2="${H - 8}" stroke="#E6ECF2" stroke-width="1" />`;
+      });
+      items.forEach((it, i) => {
+        const y = padT + i * rowH;
+        const bw = Math.max(3, (it.val / 100) * barMax);
+        const col = fundGrp(it.s.funding_type) === "直資" ? "#9C7B38" : fundGrp(it.s.funding_type) === "官立" ? "#7E2231" : "#153154";
+        const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}（${it.val}/100）</strong><div>${esc(it.s.subzone)}｜${esc(it.s.academic.tier)}（${esc(fmtRank(it.s.academic))}）</div><div style='color:#C6A45C;margin-top:2px;'>${esc(it.s.academic.trend_summary || "")}</div>`;
+        svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
+          <text x="${padL - 8}" y="${y + 16}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)} (${esc(zoneShort(it.s.subzone))})</text>
+          <rect x="${padL}" y="${y + 5}" width="${bw.toFixed(1)}" height="14" fill="${col}" />
+          <text x="${(padL + bw + 7).toFixed(1)}" y="${y + 16}" font-size="11" font-weight="700" fill="#1E293B">${esc(it.lbl)}</text>
+        </g>`;
+      });
+      svg += "</svg>";
+      box.innerHTML = svg;
       return;
     }
 
-    const W = 1080, rowH = 28, padL = 185, padR = 205, padT = bench != null ? 30 : 12;
-    const H = padT + items.length * rowH + 14;
+    const cfg = m === "332a2"
+      ? { field: "dse_332a2", noteField: "dse_332a2_note", title: "大學門檻 332A2", benchKey: "332a2" }
+      : m === "degree"
+      ? { field: "degree_rate", noteField: "degree_note", title: "大學學士升學率", benchKey: null }
+      : { field: "dse_222a2", noteField: "dse_222a2_note", title: "副學位門檻 222A2", benchKey: "222a2" };
+
+    const items = list
+      .map((s) => {
+        const d3 = s.academic.dse_3yr || {};
+        const v24 = d3["2024"] ? d3["2024"][cfg.field] : null;
+        const v25 = d3["2025"] ? d3["2025"][cfg.field] : null;
+        const v26 = d3["2026"] ? d3["2026"][cfg.field] : null;
+        const latest = latestMetric3yr(s, cfg.field);
+        return { s, v24, v25, v26, latestVal: latest ? latest.val : null, maxVal: maxMetric3yr(s, cfg.field) };
+      })
+      .filter((x) => x.latestVal != null)
+      .sort((a, b) => b.latestVal - a.latestVal || b.maxVal - a.maxVal || a.s.sid.localeCompare(b.s.sid));
+
+    if (!items.length) {
+      box.innerHTML = `<p class="sub-caption" style="padding:12px;">目前篩選範圍內，未有學校於 2024–2026 官方公開此項精確百分比數值。</p>`;
+      return;
+    }
+
+    const benchObj = cfg.benchKey && DATA.meta.hk_bench_3yr ? DATA.meta.hk_bench_3yr[cfg.benchKey] : null;
+    const W = 1080, rowH = 48, padL = 178, padR = 128, padT = 38, padB = 18;
+    const H = padT + items.length * rowH + padB;
     const barMax = W - padL - padR;
 
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:680px;height:auto;display:block;">`;
-    [20, 40, 60, 80, 100].forEach((v) => {
-      const gx = padL + (v / maxV) * barMax;
-      svg += `<line x1="${gx.toFixed(1)}" y1="${padT - 2}" x2="${gx.toFixed(1)}" y2="${H - 8}" stroke="#E6ECF2" stroke-width="1" />`;
+    // Legend Row
+    svg += `<rect x="${padL}" y="8" width="11" height="9" fill="#94A3B8" /><text x="${padL + 15}" y="16" font-size="11" font-weight="600" fill="#475569">2024 屆</text>`;
+    svg += `<rect x="${padL + 74}" y="8" width="11" height="9" fill="#B58E43" /><text x="${padL + 89}" y="16" font-size="11" font-weight="600" fill="#6E5118">2025 屆</text>`;
+    svg += `<rect x="${padL + 148}" y="8" width="11" height="9" fill="#153154" /><text x="${padL + 163}" y="16" font-size="11" font-weight="700" fill="#0B1E36">2026 屆（最新）</text>`;
+    if (benchObj) {
+      svg += `<line x1="${padL + 275}" y1="12.5" x2="${padL + 295}" y2="12.5" stroke="#7E2231" stroke-width="1.8" stroke-dasharray="4,3" />`;
+      svg += `<text x="${padL + 300}" y="16" font-size="10.8" font-weight="700" fill="#7E2231">${esc(benchObj.label)}（24:${benchObj["2024"]}% → 25:${benchObj["2025"]}% → 26:${benchObj["2026"]}%）</text>`;
+    }
+
+    [0, 20, 40, 60, 80, 100].forEach((v) => {
+      const gx = padL + (v / 100) * barMax;
+      svg += `<line x1="${gx.toFixed(1)}" y1="${padT - 4}" x2="${gx.toFixed(1)}" y2="${H - padB}" stroke="#E6ECF2" stroke-width="1" />`;
+      svg += `<text x="${gx.toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="#64748B">${v}%</text>`;
     });
 
-    if (bench != null) {
-      const bx = padL + (bench / maxV) * barMax;
-      svg += `<line x1="${bx.toFixed(1)}" y1="${padT - 8}" x2="${bx.toFixed(1)}" y2="${H - 6}" stroke="#7E2231" stroke-width="1.6" stroke-dasharray="5,3" opacity="0.85" />`;
-      svg += `<text x="${bx.toFixed(1)}" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="#7E2231">${esc(benchLbl)}</text>`;
+    if (benchObj) {
+      const bx26 = padL + (benchObj["2026"] / 100) * barMax;
+      svg += `<line x1="${bx26.toFixed(1)}" y1="${padT - 6}" x2="${bx26.toFixed(1)}" y2="${H - padB}" stroke="#7E2231" stroke-width="1.6" stroke-dasharray="5,3" opacity="0.88" />`;
     }
 
     items.forEach((it, i) => {
       const y = padT + i * rowH;
-      const bw = Math.max(3, (it.val / maxV) * barMax);
-      const col = bench != null && it.val < bench ? "#7E2231" : fundGrp(it.s.funding_type) === "直資" ? "#9C7B38" : "#153154";
-      const kn = it.s.academic.kpi_num;
-      const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}</strong><div>${esc(it.s.subzone)}｜${esc(it.s.academic.tier)}（${esc(fmtRank(it.s.academic))}）</div><div>332A2：<b>${esc(kn.dse_332a2_lbl)}</b></div><div>大學學士：<b>${esc(kn.degree_lbl)}</b></div>`;
-      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
-        <text x="${padL - 8}" y="${y + 17}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)} (${esc(zoneShort(it.s.subzone))})</text>
-        <rect x="${padL}" y="${y + 6}" width="${bw.toFixed(1)}" height="15" fill="${col}" />
-        <text x="${(padL + bw + 7).toFixed(1)}" y="${y + 17}" font-size="11" font-weight="700" fill="#1E293B" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">${esc(it.lbl)}</text>
-      </g>`;
+      const d3 = it.s.academic.dse_3yr || {};
+      const tipLines = YEARS_3.map((yr) => {
+        const yObj = d3[yr] || {};
+        const v = yObj[cfg.field];
+        const nt = yObj[cfg.noteField] || "";
+        return `<div><b>${yr} 年：</b>${v != null ? `${v.toFixed(1)}%` : "未公開"}${nt && nt !== "未公開" ? `（${esc(nt)}）` : ""}</div>`;
+      }).join("");
+      const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}｜${esc(cfg.title)}</strong>${tipLines}<div style='color:#C6A45C;margin-top:3px;'>${esc(it.s.academic.trend_summary || "")}</div>`;
+
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">`;
+      if (i > 0) svg += `<line x1="8" y1="${y}" x2="${W - 8}" y2="${y}" stroke="#EEF2F6" stroke-width="1" />`;
+      svg += `<text x="${padL - 10}" y="${y + 19}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)}</text>`;
+      svg += `<text x="${padL - 10}" y="${y + 33}" text-anchor="end" font-size="9.5" fill="#64748B">${esc(zoneShort(it.s.subzone))} · ${esc(fundGrp(it.s.funding_type))}</text>`;
+
+      const vals = [
+        { yr: "2024", v: it.v24, yOff: 5 },
+        { yr: "2025", v: it.v25, yOff: 19 },
+        { yr: "2026", v: it.v26, yOff: 33 },
+      ];
+      vals.forEach(({ yr, v, yOff }) => {
+        const ym = YEAR_META[yr];
+        svg += `<rect x="${padL}" y="${y + yOff}" width="${barMax}" height="9" fill="#F4F6F9" />`;
+        if (v != null) {
+          const bw = Math.max(3, (v / 100) * barMax);
+          svg += `<rect x="${padL}" y="${y + yOff}" width="${bw.toFixed(1)}" height="9" fill="${ym.col}" />`;
+          svg += `<text x="${(padL + bw + 6).toFixed(1)}" y="${y + yOff + 8}" font-size="9.6" font-weight="${yr === "2026" ? "700" : "600"}" fill="${ym.txt}" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">${ym.short}: ${v.toFixed(1)}%</text>`;
+        } else {
+          svg += `<text x="${padL + 6}" y="${y + yOff + 7.5}" font-size="8.6" fill="#94A3B8">${ym.short}: 未公開</text>`;
+        }
+      });
+      svg += `</g>`;
     });
     svg += "</svg>";
-    document.getElementById("dse-metric-chart").innerHTML = svg;
+    box.innerHTML = svg;
+  }
+
+  function renderDseTrendChart(list) {
+    const m = STATE.dseTrendMetric;
+    const box = document.getElementById("dse-trend-chart");
+    const cfg = m === "332a2"
+      ? { field: "dse_332a2", noteField: "dse_332a2_note", benchKey: "332a2", label: "332A2 達標率" }
+      : m === "degree"
+      ? { field: "degree_rate", noteField: "degree_note", benchKey: null, label: "大學學士升學率" }
+      : { field: "dse_222a2", noteField: "dse_222a2_note", benchKey: "222a2", label: "222A2 達標率" };
+
+    const palette = ["#0B1E36", "#9C7B38", "#0D533B", "#2B6CB0", "#6B46C1", "#B45309", "#0F766E", "#475569"];
+    const series = [];
+    list.forEach((s) => {
+      const d3 = s.academic.dse_3yr || {};
+      const pts = [];
+      YEARS_3.forEach((yr, idx) => {
+        if (d3[yr] && d3[yr][cfg.field] != null) {
+          pts.push({ idx, yr, val: d3[yr][cfg.field], note: d3[yr][cfg.noteField] || "" });
+        }
+      });
+      if (pts.length >= 2) series.push({ s, pts });
+    });
+    series.sort((a, b) => b.pts[b.pts.length - 1].val - a.pts[a.pts.length - 1].val || a.s.sid.localeCompare(b.s.sid));
+
+    const W = 540, H = 286, pad = { l: 42, r: 156, t: 22, b: 30 };
+    const plotW = W - pad.l - pad.r;
+    const plotH = H - pad.t - pad.b;
+    const xs = [pad.l + 16, pad.l + plotW / 2, pad.l + plotW - 16];
+    const sy = (v) => pad.t + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+
+    if (!series.length) {
+      box.innerHTML = `<p class="sub-caption" style="padding:20px 6px;">目前篩選範圍內，未有學校公開 ≥2 屆「${esc(cfg.label)}」精確數值（請切換上方範圍或指標）。</p>`;
+      return;
+    }
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    [0, 20, 40, 60, 80, 100].forEach((v) => {
+      const gy = sy(v);
+      svg += `<line x1="${pad.l}" y1="${gy.toFixed(1)}" x2="${xs[2] + 6}" y2="${gy.toFixed(1)}" stroke="${v === 0 ? "#334155" : "#E6ECF2"}" stroke-width="${v === 0 ? 1.2 : 1}" />`;
+      svg += `<text x="${pad.l - 7}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748B">${v}%</text>`;
+    });
+    YEARS_3.forEach((yr, idx) => {
+      svg += `<line x1="${xs[idx].toFixed(1)}" y1="${pad.t}" x2="${xs[idx].toFixed(1)}" y2="${H - pad.b}" stroke="#F1F5F9" stroke-width="1" />`;
+      svg += `<text x="${xs[idx].toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${yr} 屆</text>`;
+    });
+
+    const rightLabels = [];
+    const benchObj = cfg.benchKey && DATA.meta.hk_bench_3yr ? DATA.meta.hk_bench_3yr[cfg.benchKey] : null;
+    if (benchObj) {
+      const bPts = YEARS_3.map((yr, idx) => ({ x: xs[idx], y: sy(benchObj[yr]), v: benchObj[yr] }));
+      const pathD = bPts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      svg += `<path d="${pathD}" fill="none" stroke="#7E2231" stroke-width="1.8" stroke-dasharray="5,3" />`;
+      bPts.forEach((p) => {
+        svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.8" fill="#7E2231" />`;
+      });
+      rightLabels.push({
+        rawY: bPts[2].y, lastX: bPts[2].x, lastY: bPts[2].y,
+        text: `全港基準 ${benchObj["2026"]}%`, color: "#7E2231", bold: true, sid: null,
+      });
+    }
+
+    series.forEach((ser, si) => {
+      const col = palette[si % palette.length];
+      const tipLines = ser.pts.map((p) => `<div><b>${p.yr} 年：</b>${p.val.toFixed(1)}%${p.note ? `（${esc(p.note)}）` : ""}</div>`).join("");
+      const tip = `<strong>${esc(ser.s.sid)} ${esc(ser.s.name)}｜${esc(cfg.label)}</strong>${tipLines}`;
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${ser.s.sid}" data-tip="${esc(tip)}">`;
+      for (let k = 0; k < ser.pts.length - 1; k++) {
+        const p1 = ser.pts[k], p2 = ser.pts[k + 1];
+        const isGap = p2.idx - p1.idx > 1;
+        svg += `<line x1="${xs[p1.idx].toFixed(1)}" y1="${sy(p1.val).toFixed(1)}" x2="${xs[p2.idx].toFixed(1)}" y2="${sy(p2.val).toFixed(1)}" stroke="${col}" stroke-width="2.2" ${isGap ? 'stroke-dasharray="4,3"' : ""} />`;
+      }
+      ser.pts.forEach((p) => {
+        svg += `<circle cx="${xs[p.idx].toFixed(1)}" cy="${sy(p.val).toFixed(1)}" r="4.2" fill="${col}" stroke="#FFFFFF" stroke-width="1.4" />`;
+      });
+      svg += `</g>`;
+      const last = ser.pts[ser.pts.length - 1];
+      const yrTag = last.yr === "2026" ? "" : `(${last.yr.slice(2)})`;
+      rightLabels.push({
+        rawY: sy(last.val), lastX: xs[last.idx], lastY: sy(last.val),
+        text: `${ser.s.short_name} ${last.val.toFixed(1)}%${yrTag}`, color: col, bold: false, sid: ser.s.sid, tip,
+      });
+    });
+
+    // Collision-free vertical label spacing
+    rightLabels.sort((a, b) => a.rawY - b.rawY);
+    const minGap = 15;
+    const minY = pad.t + 6, maxY = H - pad.b - 2;
+    rightLabels.forEach((lb, idx) => {
+      lb.y = Math.max(minY, Math.min(maxY, lb.rawY));
+      if (idx > 0 && lb.y - rightLabels[idx - 1].y < minGap) {
+        lb.y = rightLabels[idx - 1].y + minGap;
+      }
+    });
+    for (let i = rightLabels.length - 1; i >= 0; i--) {
+      if (rightLabels[i].y > maxY) rightLabels[i].y = maxY;
+      if (i > 0 && rightLabels[i].y - rightLabels[i - 1].y < minGap) {
+        rightLabels[i - 1].y = rightLabels[i].y - minGap;
+      }
+    }
+
+    const lblX = xs[2] + 14;
+    rightLabels.forEach((lb) => {
+      const needGuide = lb.lastX < xs[2] - 2 || Math.abs(lb.y - lb.lastY) > 3;
+      if (needGuide) {
+        svg += `<line x1="${(lb.lastX + 4).toFixed(1)}" y1="${lb.lastY.toFixed(1)}" x2="${(lblX - 3).toFixed(1)}" y2="${lb.y.toFixed(1)}" stroke="${lb.color}" stroke-width="0.9" stroke-dasharray="2,2" opacity="0.55" />`;
+      }
+      const attrs = lb.sid ? ` style="cursor:pointer;" data-open-dossier="${lb.sid}" data-tip="${esc(lb.tip)}"` : "";
+      svg += `<text x="${lblX.toFixed(1)}" y="${(lb.y + 3.5).toFixed(1)}" font-size="10.2" font-weight="${lb.bold ? "700" : "600"}" fill="${lb.color}"${attrs}>${esc(lb.text)}</text>`;
+    });
+
+    svg += "</svg>";
+    box.innerHTML = svg;
+  }
+
+  function renderIbAndStarsChart(list) {
+    const box = document.getElementById("dse-ib-chart");
+    const strip = document.getElementById("dse-star-strip");
+    const scopedSet = new Set(list.map((s) => s.sid));
+    const ibBench = DATA.meta.hk_bench_3yr ? DATA.meta.hk_bench_3yr.ib_global : { "2024": 30.32, "2025": 30.58, "2026": 30.8 };
+
+    const ibIds = [
+      { sid: "21", col: "#0B1E36" },
+      { sid: "23", col: "#9C7B38" },
+      { sid: "24", col: "#0D533B" },
+    ];
+    const activeIb = ibIds.filter((x) => scopedSet.has(x.sid)).map((x) => ({ ...x, s: SCHOOL_MAP[x.sid] }));
+
+    const W = 540, H = 204, pad = { l: 42, r: 156, t: 20, b: 28 };
+    const plotW = W - pad.l - pad.r;
+    const plotH = H - pad.t - pad.b;
+    const xs = [pad.l + 16, pad.l + plotW / 2, pad.l + plotW - 16];
+    const yMin = 28, yMax = 43;
+    const sy = (v) => pad.t + plotH - ((Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * plotH;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    [30, 34, 38, 42].forEach((v) => {
+      const gy = sy(v);
+      svg += `<line x1="${pad.l}" y1="${gy.toFixed(1)}" x2="${xs[2] + 6}" y2="${gy.toFixed(1)}" stroke="#E6ECF2" stroke-width="1" />`;
+      svg += `<text x="${pad.l - 7}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748B">${v}</text>`;
+    });
+    svg += `<line x1="${pad.l}" y1="${H - pad.b}" x2="${xs[2] + 6}" y2="${H - pad.b}" stroke="#334155" stroke-width="1.2" />`;
+    YEARS_3.forEach((yr, idx) => {
+      svg += `<text x="${xs[idx].toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${yr} 屆</text>`;
+    });
+
+    const rightLabels = [];
+    // Global IBDP line
+    const gPts = YEARS_3.map((yr, idx) => ({ x: xs[idx], y: sy(ibBench[yr]), v: ibBench[yr] }));
+    svg += `<path d="${gPts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" fill="none" stroke="#7E2231" stroke-width="1.7" stroke-dasharray="5,3" />`;
+    gPts.forEach((p) => { svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="#7E2231" />`; });
+    rightLabels.push({ rawY: gPts[2].y, lastX: gPts[2].x, lastY: gPts[2].y, text: `全球均分 ${ibBench["2026"].toFixed(2)}`, color: "#7E2231", bold: true, sid: null });
+
+    const drawPool = activeIb.length ? activeIb : ibIds.map((x) => ({ ...x, s: SCHOOL_MAP[x.sid], muted: true }));
+    drawPool.forEach(({ s, col, muted }) => {
+      const d3 = s.academic.dse_3yr || {};
+      const pts = YEARS_3.map((yr, idx) => (d3[yr] && d3[yr].ib_avg != null ? { idx, yr, val: d3[yr].ib_avg } : null)).filter(Boolean);
+      if (!pts.length) return;
+      const tipLines = pts.map((p) => `<div><b>${p.yr} 年 IBDP 均分：</b>${p.val.toFixed(2)} / 45</div>`).join("");
+      const tip = `<strong>${esc(s.sid)} ${esc(s.name)}｜IBDP 均分</strong>${tipLines}<div style='color:#C6A45C;margin-top:2px;'>${esc(s.academic.trend_summary || "")}</div>`;
+      const op = muted ? ' opacity="0.32"' : "";
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${s.sid}" data-tip="${esc(tip)}"${op}>`;
+      for (let k = 0; k < pts.length - 1; k++) {
+        svg += `<line x1="${xs[pts[k].idx].toFixed(1)}" y1="${sy(pts[k].val).toFixed(1)}" x2="${xs[pts[k + 1].idx].toFixed(1)}" y2="${sy(pts[k + 1].val).toFixed(1)}" stroke="${col}" stroke-width="2.4" />`;
+      }
+      pts.forEach((p) => {
+        svg += `<circle cx="${xs[p.idx].toFixed(1)}" cy="${sy(p.val).toFixed(1)}" r="4.5" fill="${col}" stroke="#FFFFFF" stroke-width="1.5" />`;
+      });
+      svg += `</g>`;
+      const last = pts[pts.length - 1];
+      const suf = last.yr === "2026" ? "" : `(${last.yr.slice(2)})`;
+      rightLabels.push({
+        rawY: sy(last.val), lastX: xs[last.idx], lastY: sy(last.val),
+        text: `${s.short_name} ${last.val.toFixed(2)}${suf}`, color: col, bold: !muted, sid: s.sid, tip, muted,
+      });
+    });
+
+    rightLabels.sort((a, b) => a.rawY - b.rawY);
+    const minGap = 16, minY = pad.t + 6, maxY = H - pad.b - 2;
+    rightLabels.forEach((lb, idx) => {
+      lb.y = Math.max(minY, Math.min(maxY, lb.rawY));
+      if (idx > 0 && lb.y - rightLabels[idx - 1].y < minGap) lb.y = rightLabels[idx - 1].y + minGap;
+    });
+    for (let i = rightLabels.length - 1; i >= 0; i--) {
+      if (rightLabels[i].y > maxY) rightLabels[i].y = maxY;
+      if (i > 0 && rightLabels[i].y - rightLabels[i - 1].y < minGap) rightLabels[i - 1].y = rightLabels[i].y - minGap;
+    }
+
+    const lblX = xs[2] + 14;
+    rightLabels.forEach((lb) => {
+      if (lb.lastX < xs[2] - 2 || Math.abs(lb.y - lb.lastY) > 3) {
+        svg += `<line x1="${(lb.lastX + 4).toFixed(1)}" y1="${lb.lastY.toFixed(1)}" x2="${(lblX - 3).toFixed(1)}" y2="${lb.y.toFixed(1)}" stroke="${lb.color}" stroke-width="0.9" stroke-dasharray="2,2" opacity="${lb.muted ? 0.25 : 0.6}" />`;
+      }
+      const attrs = lb.sid ? ` style="cursor:pointer;" data-open-dossier="${lb.sid}" data-tip="${esc(lb.tip)}"` : "";
+      svg += `<text x="${lblX.toFixed(1)}" y="${(lb.y + 3.5).toFixed(1)}" font-size="10.4" font-weight="${lb.bold ? "700" : "600"}" fill="${lb.color}" opacity="${lb.muted ? 0.45 : 1}"${attrs}>${esc(lb.text)}</text>`;
+    });
+    svg += "</svg>";
+    box.innerHTML = svg;
+
+    // 2 Compact Star-Breakthrough Cards (DSE 5**/5* & Lv5+ 3-year leaps)
+    const stars = [
+      {
+        sid: "20", name: "20 羅氏基金（直資）", kicker: "DSE 5**/5* 連升",
+        val: "75 → 107 → 111", sub: "2026 誕創校首位 7 科 5** 超級狀元",
+      },
+      {
+        sid: "01", name: "01 將軍澳官立（官立）", kicker: "DSE Lv5+ 躍升",
+        val: "70 → 67 → 117", sub: "2026 按年 +75%，首度公開 332A22 70.0%",
+      },
+    ];
+    strip.innerHTML = stars
+      .map((st) => `<button type="button" class="star-hl-card ${scopedSet.has(st.sid) ? "" : "is-dim"}" data-open-dossier="${st.sid}">
+        <div class="star-hl-head"><span class="star-hl-name">${esc(st.name)}</span><span class="star-hl-kicker">${esc(st.kicker)}</span></div>
+        <div class="star-hl-val">${esc(st.val)}</div>
+        <div class="star-hl-sub">${esc(st.sub)}</div>
+      </button>`)
+      .join("");
   }
 
   // ==================== TAB 3: ECA HEATMAP & DOMAINS ====================
@@ -1491,12 +1861,46 @@
       </details>
 
       <details class="accordion-panel">
-        <summary><span class="acc-title">展開：2026 DSE 完整指標、官網原文與 25–26 年報 PDF 補充</span><span class="acc-badge">${esc(ac.verbatim.pub_class)}</span></summary>
+        <summary><span class="acc-title">展開：近三年（2024–2026）文憑試表現詳表、2026 指標與官網／年報原文</span><span class="acc-badge">三年公開 ${ac.numeric_years_count || 0}/3 屆 · ${esc(ac.verbatim.pub_class)}</span></summary>
         <div class="acc-body">
+          ${ac.trend_summary ? `<div class="dse3-trend-callout"><strong>近三年走勢摘要（2024–2026）：</strong>${esc(ac.trend_summary)}</div>` : ""}
+          <div class="table-wrap" style="margin-bottom:12px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-center" style="width:54px;">屆別</th>
+                  <th style="width:128px;">332A2 達標率</th>
+                  <th style="width:142px;">大學學士升學率</th>
+                  <th style="width:118px;">222A2 ／ IB均分</th>
+                  <th>該屆公開試及升學亮點</th>
+                  <th style="width:155px;">官方出處</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${["2026", "2025", "2024"].map((yr) => {
+                  const yObj = (ac.dse_3yr && ac.dse_3yr[yr]) || {};
+                  const c332 = yObj.dse_332a2 != null ? `<strong>${yObj.dse_332a2.toFixed(1)}%</strong><span class="sub-caption">${esc(yObj.dse_332a2_note || "")}</span>` : `<span class="yr-muted-lbl">${esc(yObj.dse_332a2_note || "未公開")}</span>`;
+                  const cDeg = yObj.degree_rate != null ? `<strong>${yObj.degree_rate.toFixed(1)}%</strong><span class="sub-caption">${esc(yObj.degree_note || "")}</span>` : `<span class="yr-muted-lbl">${esc(yObj.degree_note || "未公開")}</span>`;
+                  const subParts = [];
+                  if (yObj.dse_222a2 != null) subParts.push(`222A2: ${yObj.dse_222a2.toFixed(1)}%`);
+                  if (yObj.ib_avg != null) subParts.push(`IB均分: ${yObj.ib_avg.toFixed(2)}`);
+                  const cSub = subParts.length ? `<strong>${esc(subParts.join(" · "))}</strong>` : `<span class="yr-muted-lbl">${esc(yObj.dse_222a2_note || "—")}</span>`;
+                  return `<tr>
+                    <td class="col-center"><strong>${yr}</strong></td>
+                    <td>${c332}</td>
+                    <td>${cDeg}</td>
+                    <td>${cSub}</td>
+                    <td>${esc(yObj.highlights || "—")}</td>
+                    <td><span class="sub-caption" style="color:#475569;">${esc(yObj.source || "—")}</span></td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
           <div class="kv-grid" style="margin-bottom:10px;">
             <div class="kv-box"><h5>綜合定位</h5><p>${esc(ac.positioning)}</p></div>
-            <div class="kv-box"><h5>拔尖亮點</h5><p>${esc(ac.metrics.elite_highlights)}</p></div>
-            <div class="kv-box"><h5>核心與全科表現</h5><p>${esc(ac.metrics.core_subjects)}<br/>${esc(ac.metrics.all_subjects)}</p></div>
+            <div class="kv-box"><h5>2026 拔尖亮點</h5><p>${esc(ac.metrics.elite_highlights)}</p></div>
+            <div class="kv-box"><h5>2026 核心與全科表現</h5><p>${esc(ac.metrics.core_subjects)}<br/>${esc(ac.metrics.all_subjects)}</p></div>
             <div class="kv-box"><h5>須留意與數據來源</h5><p>${esc(ac.metrics.caveats)}<br/><span class="sub-caption">${esc(ac.metrics.sources)}</span></p></div>
           </div>
           <div style="font-size:12px;color:#475569;">${ac.verbatim.pub_urls.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">官方來源連結 ${i + 1} ↗</a>`).join(" · ")}</div>
@@ -1786,13 +2190,20 @@
       else hideGlobalTip();
     });
 
-    // DSE metric switcher
+    // DSE metric switcher (Chart 6A) & Trend switcher (Chart 6B)
     document.getElementById("dse-metric-pills").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-metric]");
       if (!btn) return;
       STATE.dseMetric = btn.dataset.metric;
       document.querySelectorAll("#dse-metric-pills .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
       renderDseMetricChart(scopedSchools());
+    });
+    document.getElementById("dse-trend-pills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-trend]");
+      if (!btn) return;
+      STATE.dseTrendMetric = btn.dataset.trend;
+      document.querySelectorAll("#dse-trend-pills .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderDseTrendChart(scopedSchools());
     });
 
     // ECA domain subtabs
