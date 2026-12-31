@@ -53,8 +53,27 @@
     exTripsYear: "2526",
     exStudentsYear: "2526",
     talentId: DATA.talent_profiles[0].id,
+    cwWeights: { academic: 8, sports: 5, arts: 5, steam: 6, language_culture: 5, leadership_service: 5, exchanges: 5, breadth: 5 },
     compareIds: [],
     dossierSid: null,
+  };
+
+  const CW_ITEMS = [
+    { key: "academic", label: "學業表現（純學術）" },
+    { key: "sports", label: "體育與健康" },
+    { key: "arts", label: "音樂視藝演藝" },
+    { key: "steam", label: "STEAM 創科" },
+    { key: "language_culture", label: "語文辯論文化" },
+    { key: "leadership_service", label: "領袖制服服務" },
+    { key: "exchanges", label: "境外交流機會" },
+    { key: "breadth", label: "全校普及與資源" },
+  ];
+  const CW_PRESETS = {
+    balanced:    { academic: 8, sports: 5, arts: 5, steam: 6, language_culture: 5, leadership_service: 5, exchanges: 5, breadth: 5 },
+    academic:    { academic: 10, sports: 2, arts: 2, steam: 5, language_culture: 4, leadership_service: 3, exchanges: 3, breadth: 3 },
+    steam:       { academic: 6, sports: 2, arts: 2, steam: 10, language_culture: 4, leadership_service: 4, exchanges: 6, breadth: 5 },
+    arts_sports: { academic: 4, sports: 9, arts: 9, steam: 4, language_culture: 5, leadership_service: 6, exchanges: 4, breadth: 8 },
+    global:      { academic: 6, sports: 3, arts: 4, steam: 5, language_culture: 7, leadership_service: 5, exchanges: 10, breadth: 6 },
   };
 
   const YEARS_3 = ["2024", "2025", "2026"];
@@ -85,14 +104,21 @@
     t.includes("第四") ? "badge-tier4" :
     t.includes("第五") ? "badge-tier5" : "badge-unrated";
   const docCls = (b) => (b === "完備" ? "badge-ok" : b === "部分公開" ? "badge-warn" : "badge-miss");
-  const ratingChip = (v) => `<span class="rating-chip r-${v}">${v}</span>`;
+  const ratingBucket = (v) => (v >= 9.0 ? 5 : v >= 8.0 ? 4 : v >= 7.0 ? 3 : 2);
+  const fmtSc = (v) => (v == null ? "—" : Number.isInteger(v) ? String(v) : Number(v).toFixed(1));
+  const ratingChip = (v) => `<span class="rating-chip r-${ratingBucket(v)}">${fmtSc(v)}</span>`;
   const adjMapOf = (s) => Object.fromEntries((s.eca.rating_adjustments || []).map((a) => [a.domain, a]));
   const ratingChipAdj = (v, adj) => {
     if (!adj) return ratingChip(v);
-    const tip = `<strong>2026–27 實績覆核上調：${adj.old} → ${adj.new}</strong><div>${esc(adj.reason)}</div>`;
-    return `<span class="rating-chip r-${v} is-upgraded" data-tip="${esc(tip)}">${v}↑</span>`;
+    const tip = `<strong>2026–27 實績暫定亮點加分：${fmtSc(adj.old)} → ${fmtSc(adj.new)}（上限+0.5）</strong><div>${esc(adj.reason)}</div>`;
+    return `<span class="rating-chip r-${ratingBucket(v)} is-upgraded" data-tip="${esc(tip)}">${fmtSc(v)}↑</span>`;
   };
-  const deltaBadge = (delta) => (delta > 0 ? `<span class="delta-pill" title="經 2026–27 校網及社交媒體最新實績上調">+${delta}</span>` : "");
+  const deltaBadge = (delta) => (delta > 0 ? `<span class="delta-pill" title="2026–27 校網實績暫定亮點加分（上限 +0.5/域 · +1.5/校，待翌年年報結算）">+${fmtSc(delta)}</span>` : "");
+  const confBadge = (ac) => {
+    const g = ac.confidence_grade || "C";
+    const moe = ac.margin_of_error != null ? ` ±${ac.margin_of_error}` : "";
+    return `<span class="conf-pill conf-${g}" title="${esc(ac.confidence || "")}">${g}級${moe}</span>`;
+  };
   const zoneShort = (z) => z.replace("將軍澳·", "").replace("西貢·竹角/市中心", "西貢");
 
   function completenessCount(s) {
@@ -165,13 +191,13 @@
     });
     let polys = "";
     seriesList.forEach((ser) => {
-      const pts = DOMAINS.map((d, i) => pt((rMax * (ser.ratings[d.key] || 0)) / 5, angles[i]).map((n) => n.toFixed(1)).join(",")).join(" ");
+      const pts = DOMAINS.map((d, i) => pt((rMax * (ser.ratings[d.key] || 0)) / 10, angles[i]).map((n) => n.toFixed(1)).join(",")).join(" ");
       const dashAttr = ser.dashed ? ` stroke-dasharray="4,3"` : "";
       const sw = ser.dashed ? "1.6" : "2";
       polys += `<polygon points="${pts}" fill="${ser.color}" fill-opacity="${ser.fillOpacity}" stroke="${ser.color}" stroke-width="${sw}"${dashAttr} />`;
       if (!ser.noDots) {
         DOMAINS.forEach((d, i) => {
-          const [px, py] = pt((rMax * (ser.ratings[d.key] || 0)) / 5, angles[i]);
+          const [px, py] = pt((rMax * (ser.ratings[d.key] || 0)) / 10, angles[i]);
           polys += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="${ser.color}" />`;
         });
       }
@@ -182,11 +208,11 @@
   // Pure SVG 5-Dimension Academic Progress Bars (inside Dossier Modal)
   function buildAcademicDimsSVG(ac) {
     const dims = [
-      { label: "升學門檻", val: ac.dims.admission, max: 30, col: "#0B1E36" },
+      { label: "入學升學", val: ac.dims.admission, max: 35, col: "#0B1E36" },
       { label: "拔尖成果", val: ac.dims.elite, max: 25, col: "#1D4473" },
       { label: "學科厚度", val: ac.dims.breadth, max: 25, col: "#3B6B9C" },
-      { label: "多元課程", val: ac.dims.diversity, max: 10, col: "#9C7B38" },
-      { label: "透明走勢", val: ac.dims.transparency, max: 10, col: "#64748B" },
+      { label: "多元增值", val: ac.dims.diversity, max: 10, col: "#9C7B38" },
+      { label: "三年走勢", val: ac.dims.stability, max: 5, col: "#0D533B" },
     ];
     if (ac.score_total == null) {
       return `<div style="padding:36px 12px;text-align:center;color:#7A2331;font-size:12.5px;background:#FBF7F8;border:1px solid #DEC0C6;">該校 2026 公開試整體數據未見公開，如實列為「未有評級」，不作無根據推算。</div>`;
@@ -211,11 +237,11 @@
   // Pure SVG Grouped 5-Dim Academic Comparison Chart (inside Compare Modal)
   function buildCompareAcadSVG(list, palette) {
     const dims = [
-      { key: "admission", label: "升學門檻 (30)", max: 30 },
+      { key: "admission", label: "入學升學 (35)", max: 35 },
       { key: "elite", label: "拔尖成果 (25)", max: 25 },
       { key: "breadth", label: "學科厚度 (25)", max: 25 },
-      { key: "diversity", label: "多元課程 (10)", max: 10 },
-      { key: "transparency", label: "透明走勢 (10)", max: 10 },
+      { key: "diversity", label: "多元增值 (10)", max: 10 },
+      { key: "stability", label: "三年走勢 (5)", max: 5 },
     ];
     const barH = 11, gapIn = 3, grpGap = 12;
     const grpH = list.length * (barH + gapIn) + grpGap;
@@ -260,7 +286,7 @@
       { label: "範圍內學校數目", val: `${list.length} 所`, sub: `第一／二層級 ${t12} 校`, cls: "" },
       { label: "25–26 核實 LWL 實際開支", val: rep25.length ? `HK$${(rep25.reduce((a, b) => a + b, 0) / 10000).toFixed(0)}萬` : "—", sub: `已公開 ${rep25.length} 校合計`, cls: "accent-gold" },
       { label: "26–27 核實 LWL 預算開支", val: bud26.length ? `HK$${(bud26.reduce((a, b) => a + b, 0) / 10000).toFixed(0)}萬` : "—", sub: `已公開 ${bud26.length} 校合計`, cls: "accent-gold" },
-      { label: "課外六域平均分", val: `${avgEca} / 30`, sub: `26+分 ${list.filter((s) => s.eca.domain_total >= 26).length} 校 · ${upgradedCnt} 校26-27上調`, cls: "accent-emerald" },
+      { label: "課外六域平均分", val: `${avgEca} / 60`, sub: `50+分 ${list.filter((s) => s.eca.domain_total >= 50).length} 校 · ${upgradedCnt} 校26-27暫定加分`, cls: "accent-emerald" },
       { label: "具名姊妹學校數目", val: `${sisSum} 所次`, sub: `具海外交流 ${list.filter((s) => s.exchanges.regions.includes("海外及亞太歐美")).length} 校`, cls: "" },
       { label: "已驗證官方 PDF", val: `${DATA.pdfs.filter((p) => list.some((s) => s.sid === p.sid)).length} 份`, sub: `DSE評級 ${rated.length}/${list.length} · 26-27實績 ${awCnt} 項`, cls: "accent-burgundy" },
     ];
@@ -305,7 +331,7 @@
               const rLbl = s.academic.rank_num ? `#${s.academic.rank_label}` : "未評";
               const aVal = s.academic.score_total != null ? `${s.academic.score_total}分` : "欠奉";
               const upTxt = s.eca.rating_delta > 0 ? `（26–27 實績上調 +${s.eca.rating_delta}）` : "";
-              const tip = `<strong>${esc(s.sid)} ${esc(s.name)}</strong><div>${esc(s.address)}｜${esc(s.funding_type)}</div><div>學業：<b>${aVal}</b>（${esc(fmtRank(s.academic))}）｜課外：<b>${s.eca.domain_total}/30</b>${upTxt}</div><div style='color:#C6A45C;margin-top:2px;'>${esc(s.tagline)}</div>`;
+              const tip = `<strong>${esc(s.sid)} ${esc(s.name)}</strong><div>${esc(s.address)}｜${esc(s.funding_type)}</div><div>學業：<b>${aVal}</b>（${esc(fmtRank(s.academic))} · ${esc(s.academic.confidence_grade)}級）｜課外：<b>${s.eca.domain_total}/60</b>${upTxt}</div><div style='color:#C6A45C;margin-top:2px;'>${esc(s.tagline)}</div>`;
               return `<button type="button" class="corridor-item ${fundLineCls(s.funding_type)} ${out ? "is-filtered-out" : ""}" data-open-dossier="${s.sid}" data-tip="${esc(tip)}">
                 <div class="ci-left">
                   <span class="ci-name">${esc(s.short_name)}</span>
@@ -327,32 +353,32 @@
   function renderScatter(list) {
     const pts = list.filter((s) => s.academic.score_total != null);
     const W = 790, H = 450, pad = { l: 56, r: 34, t: 36, b: 46 };
-    const xMin = 25, xMax = 100, yMin = 20, yMax = 30.5;
+    const xMin = 20, xMax = 100, yMin = 41, yMax = 56.5;
     const sx = (v) => pad.l + ((v - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
     const sy = (v) => H - pad.b - ((v - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
 
     let svg = `<svg class="scatter-svg" viewBox="0 0 ${W} ${H}">`;
-    const qx = sx(75), qy = sy(26);
+    const qx = sx(75), qy = sy(50);
     svg += `<rect x="${qx.toFixed(1)}" y="${pad.t}" width="${(W - pad.r - qx).toFixed(1)}" height="${(qy - pad.t).toFixed(1)}" fill="#EDF4F0" opacity="0.75" />`;
 
-    for (let x = 30; x <= 100; x += 10) {
+    for (let x = 20; x <= 100; x += 10) {
       const gx = sx(x);
       svg += `<line x1="${gx.toFixed(1)}" y1="${pad.t}" x2="${gx.toFixed(1)}" y2="${H - pad.b}" stroke="#E2E8F0" stroke-width="1" />`;
       svg += `<text x="${gx.toFixed(1)}" y="${H - pad.b + 17}" text-anchor="middle" font-size="11" fill="#475569">${x}</text>`;
     }
-    for (let y = 20; y <= 30; y += 2) {
+    for (let y = 42; y <= 56; y += 2) {
       const gy = sy(y);
       svg += `<line x1="${pad.l}" y1="${gy.toFixed(1)}" x2="${W - pad.r}" y2="${gy.toFixed(1)}" stroke="#E2E8F0" stroke-width="1" />`;
       svg += `<text x="${pad.l - 9}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#475569">${y}</text>`;
     }
     svg += `<line x1="${qx.toFixed(1)}" y1="${pad.t}" x2="${qx.toFixed(1)}" y2="${H - pad.b}" stroke="#94A3B8" stroke-dasharray="4,4" stroke-width="1.2" />`;
     svg += `<line x1="${pad.l}" y1="${qy.toFixed(1)}" x2="${W - pad.r}" y2="${qy.toFixed(1)}" stroke="#94A3B8" stroke-dasharray="4,4" stroke-width="1.2" />`;
-    svg += `<text x="${W - pad.r}" y="${pad.t - 11}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0D533B">學業及課外雙強象限（學業≥75｜課外≥26）</text>`;
-    svg += `<text x="${pad.l + 4}" y="${pad.t - 11}" text-anchor="start" font-size="11.5" font-weight="600" fill="#475569">課外表現突出象限（課外≥26）</text>`;
+    svg += `<text x="${W - pad.r}" y="${pad.t - 11}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0D533B">學業及課外雙強象限（學業≥75｜課外≥50）</text>`;
+    svg += `<text x="${pad.l + 4}" y="${pad.t - 11}" text-anchor="start" font-size="11.5" font-weight="600" fill="#475569">課外表現突出象限（課外≥50）</text>`;
     svg += `<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#334155" stroke-width="1.3" />`;
     svg += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#334155" stroke-width="1.3" />`;
-    svg += `<text x="${(pad.l + W - pad.r) / 2}" y="${H - 9}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1E36">2026 學業綜合評分（滿分 100）</text>`;
-    svg += `<text x="15" y="${(pad.t + H - pad.b) / 2}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1E36" transform="rotate(-90 15 ${(pad.t + H - pad.b) / 2})">課外活動六域總分（滿分 30）</text>`;
+    svg += `<text x="${(pad.l + W - pad.r) / 2}" y="${H - 9}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1E36">v2.0 純學術三年加權評分（滿分 100）</text>`;
+    svg += `<text x="15" y="${(pad.t + H - pad.b) / 2}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1E36" transform="rotate(-90 15 ${(pad.t + H - pad.b) / 2})">課外活動六域細分總分（滿分 60）</text>`;
 
     // Collision-free label resolver
     const placedBoxes = [];
@@ -419,7 +445,7 @@
         tip.innerHTML = `
           <strong>${esc(s.sid)} ${esc(s.name)}</strong>
           <div>${esc(s.subzone)}｜${esc(s.funding_type)}</div>
-          <div>學業：<b>${s.academic.score_total}/100</b>（${esc(fmtRank(s.academic))}）｜課外：<b>${s.eca.domain_total}/30</b>${s.eca.rating_delta > 0 ? `（原 ${s.eca.domain_total_base} · +${s.eca.rating_delta}）` : ""}</div>
+          <div>學業：<b>${s.academic.score_total}/100</b>（${esc(fmtRank(s.academic))} · ${esc(s.academic.confidence_grade)}級 ±${s.academic.margin_of_error}）｜課外：<b>${s.eca.domain_total}/60</b>${s.eca.rating_delta > 0 ? `（原 ${s.eca.domain_total_base} · +${s.eca.rating_delta}）` : ""}｜普及：<b>${s.eca.breadth_score}</b></div>
           <div style="color:#C6A45C;margin-top:3px;">${esc(s.tagline)}</div>
         `;
         tip.classList.remove("hidden");
@@ -432,22 +458,22 @@
     });
 
     // Quadrant Sidebar
-    const q1 = pts.filter((s) => s.academic.score_total >= 75 && s.eca.domain_total >= 26).sort((a, b) => b.academic.score_total - a.academic.score_total);
-    const q2 = pts.filter((s) => s.academic.score_total < 75 && s.eca.domain_total >= 25).sort((a, b) => b.eca.domain_total - a.eca.domain_total);
-    const q3 = pts.filter((s) => s.academic.score_total >= 75 && s.eca.domain_total < 26).sort((a, b) => b.academic.score_total - a.academic.score_total);
+    const q1 = pts.filter((s) => s.academic.score_total >= 75 && s.eca.domain_total >= 50).sort((a, b) => b.academic.score_total - a.academic.score_total);
+    const q2 = pts.filter((s) => s.academic.score_total < 75 && s.eca.domain_total >= 49.5).sort((a, b) => b.eca.domain_total - a.eca.domain_total);
+    const q3 = pts.filter((s) => s.academic.score_total >= 75 && s.eca.domain_total < 50).sort((a, b) => b.academic.score_total - a.academic.score_total);
     const qU = list.filter((s) => s.academic.score_total == null);
     const qURange = qU.length
       ? (() => {
           const mins = Math.min(...qU.map((s) => s.eca.domain_total));
           const maxs = Math.max(...qU.map((s) => s.eca.domain_total));
-          return mins === maxs ? `${mins}/30` : `${mins}–${maxs}/30`;
+          return mins === maxs ? `${mins}/60` : `${mins}–${maxs}/60`;
         })()
       : "—";
     const chips = (arr) => arr.length ? arr.map((s) => `<button type="button" class="school-link-chip" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.short_name)}</button>`).join("") : `<span class="sub-caption">目前篩選無符合學校</span>`;
 
     document.getElementById("overview-quadrant-list").innerHTML = `
-      <div class="quadrant-box"><h3>學業課外雙強（學業≥75 且 課外≥26 · ${q1.length}校）</h3><div class="quadrant-chips">${chips(q1)}</div></div>
-      <div class="quadrant-box"><h3>課外表現突出（課外≥25 · ${q2.length}校）</h3><div class="quadrant-chips">${chips(q2)}</div></div>
+      <div class="quadrant-box"><h3>學業課外雙強（學業≥75 且 課外≥50 · ${q1.length}校）</h3><div class="quadrant-chips">${chips(q1)}</div></div>
+      <div class="quadrant-box"><h3>課外表現突出（課外≥49.5 · ${q2.length}校）</h3><div class="quadrant-chips">${chips(q2)}</div></div>
       <div class="quadrant-box"><h3>學業前列均衡校（學業≥75 · ${q3.length}校）</h3><div class="quadrant-chips">${chips(q3)}</div></div>
       <div class="quadrant-box"><h3>文憑試未公開而課外突出（${qURange} · ${qU.length}校）</h3><div class="quadrant-chips">${chips(qU)}</div></div>
     `;
@@ -483,7 +509,7 @@
       const wAll = (r.total / maxSchools) * barW;
       const wT12 = (r.t12 / maxSchools) * barW;
       const wBud = (r.avgBud / maxBud) * barW;
-      const tip = `<strong>${esc(r.z)}（${r.total} 校）</strong><div>首二層級：<b>${r.t12} 校</b>｜直資：<b>${r.dss} 校</b></div><div>已評級學業均分：<b>${r.avgAcad != null ? r.avgAcad.toFixed(1) : "—"}</b>｜課外均分：<b>${r.avgEca.toFixed(1)}/30</b></div><div>26/27 LWL 平均預算（${r.b26Count}校）：<b>${fmtWan(r.avgBud)}</b></div><div style='color:#C6A45C;margin-top:2px;'>${esc(r.names.join(" · "))}</div>`;
+      const tip = `<strong>${esc(r.z)}（${r.total} 校）</strong><div>首二層級：<b>${r.t12} 校</b>｜直資：<b>${r.dss} 校</b></div><div>已評級學業均分：<b>${r.avgAcad != null ? r.avgAcad.toFixed(1) : "—"}</b>｜課外均分：<b>${r.avgEca.toFixed(1)}/60</b></div><div>26/27 LWL 平均預算（${r.b26Count}校）：<b>${fmtWan(r.avgBud)}</b></div><div style='color:#C6A45C;margin-top:2px;'>${esc(r.names.join(" · "))}</div>`;
       svg += `<g class="svg-row-hover" style="cursor:pointer;" data-pick-zone="${esc(r.z)}" data-tip="${esc(tip)}">`;
       if (isAct) svg += `<rect x="2" y="${y}" width="${W - 4}" height="${rowH - 4}" fill="#EDF3FA" stroke="#B8CBE3" />`;
       svg += `<text x="${padL - 8}" y="${y + 18}" text-anchor="end" font-size="12" font-weight="700" fill="#0B1E36">${esc(r.short)}</text>`;
@@ -552,11 +578,11 @@
       return;
     }
     const segs = [
-      { k: "admission", lbl: "升學門檻(30)", col: "#0B1E36" },
+      { k: "admission", lbl: "入學升學(35)", col: "#0B1E36" },
       { k: "elite", lbl: "拔尖成果(25)", col: "#234770" },
       { k: "breadth", lbl: "學科厚度(25)", col: "#4F7CAC" },
-      { k: "diversity", lbl: "多元課程(10)", col: "#9C7B38" },
-      { k: "transparency", lbl: "透明走勢(10)", col: "#94A3B8" },
+      { k: "diversity", lbl: "多元增值(10)", col: "#9C7B38" },
+      { k: "stability", lbl: "三年走勢(5)", col: "#0D533B" },
     ];
     const W = 1120, rowH = 24, padL = 178, padR = 74, padT = 30;
     const H = padT + rated.length * rowH + 14;
@@ -578,7 +604,7 @@
       const y = padT + i * rowH;
       const ac = s.academic;
       const d = ac.dims;
-      const tip = `<strong>#${esc(ac.rank_label)} ${esc(s.name)}（${ac.score_total}/100）</strong><div>${esc(s.subzone)}｜${esc(ac.banding_ref)}｜${esc(ac.tier)}</div><div>升學 <b>${d.admission}</b>/30 · 拔尖 <b>${d.elite}</b>/25 · 厚度 <b>${d.breadth}</b>/25</div><div>多元 <b>${d.diversity}</b>/10 · 透明 <b>${d.transparency}</b>/10</div>`;
+      const tip = `<strong>#${esc(ac.rank_label)} ${esc(s.name)}（${ac.score_total}/100 · ${esc(ac.confidence_grade)}級 ±${ac.margin_of_error}）</strong><div>${esc(s.subzone)}｜${esc(ac.banding_ref)}｜${esc(ac.tier)}${ac.pure_dse_score != null && ac.pure_dse_score < ac.score_total ? `｜純文憑試 ${ac.pure_dse_score}` : ""}</div><div>升學 <b>${d.admission}</b>/35 · 拔尖 <b>${d.elite}</b>/25 · 厚度 <b>${d.breadth}</b>/25</div><div>多元增值 <b>${d.diversity}</b>/10 · 三年走勢 <b>${d.stability}</b>/5</div>`;
       svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${s.sid}" data-tip="${esc(tip)}">`;
       svg += `<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">#${esc(ac.rank_label)} ${esc(s.short_name)} (${esc(zoneShort(s.subzone))})</text>`;
       let curX = padL;
@@ -717,8 +743,8 @@
         const ac = s.academic;
         const kn = ac.kpi_num;
         const scoreBar = ac.score_total != null
-          ? `<div class="inline-bar-wrap"><div class="inline-bar-track"><div class="inline-bar-fill" style="width:${ac.score_total}%"></div></div><span class="inline-bar-val">${ac.score_total}</span></div>`
-          : `<span class="sub-caption">資料欠奉</span>`;
+          ? `<div class="inline-bar-wrap"><div class="inline-bar-track"><div class="inline-bar-fill" style="width:${ac.score_total}%"></div></div><span class="inline-bar-val">${ac.score_total}</span></div><div style="margin-top:2px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">${confBadge(ac)}${ac.pure_dse_score != null && ac.pure_dse_score < ac.score_total ? `<span class="sub-caption" style="margin:0;">純DSE ${ac.pure_dse_score}</span>` : ""}</div>`
+          : `<span class="sub-caption">資料欠奉</span><div style="margin-top:2px;">${confBadge(ac)}</div>`;
         const ny = ac.numeric_years_count || 0;
         const nyCls = ny === 3 ? "badge-ok" : ny === 2 ? "badge-tier2" : ny === 1 ? "badge-tier3" : "badge-miss";
         const acadTags = ac.academic_tags || [];
@@ -1106,16 +1132,16 @@
     const colW = W / 6;
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border:1px solid #D5DCE6;background:#FCFDFE;">`;
     DOMAINS.forEach((d, i) => {
-      const c5 = list.filter((s) => s.eca.domain_ratings[d.key] === 5).length;
-      const c4 = list.filter((s) => s.eca.domain_ratings[d.key] === 4).length;
+      const c5 = list.filter((s) => s.eca.domain_ratings[d.key] >= 9.0).length;
+      const c4 = list.filter((s) => s.eca.domain_ratings[d.key] >= 8.0 && s.eca.domain_ratings[d.key] < 9.0).length;
       const avg = list.length ? (list.reduce((a, s) => a + s.eca.domain_ratings[d.key], 0) / list.length).toFixed(2) : "0";
       const x = i * colW;
       const isAct = STATE.ecaDomain === d.key;
       svg += `<g class="svg-row-hover" style="cursor:pointer;" data-pick-domain="${d.key}">`;
       svg += `<rect x="${x + 4}" y="6" width="${colW - 8}" height="${H - 12}" fill="${isAct ? "#EDF3FA" : "#FFFFFF"}" stroke="${isAct ? "#0B1E36" : "#D5DCE6"}" stroke-width="${isAct ? 1.6 : 1}" />`;
       svg += `<text x="${x + colW / 2}" y="25" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0B1E36">${esc(d.short)}</text>`;
-      svg += `<text x="${x + colW / 2}" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#0D533B">${c5} 校表現卓越</text>`;
-      svg += `<text x="${x + colW / 2}" y="64" text-anchor="middle" font-size="10.5" fill="#475569">4分強項 ${c4} 校｜均 ${avg}</text>`;
+      svg += `<text x="${x + colW / 2}" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#0D533B">${c5} 校達 9+ 分</text>`;
+      svg += `<text x="${x + colW / 2}" y="64" text-anchor="middle" font-size="10.5" fill="#475569">8–8.5分 ${c4} 校｜均 ${avg}/10</text>`;
       const bw = Math.min(1, c5 / Math.max(1, list.length)) * (colW - 28);
       svg += `<rect x="${x + 14}" y="74" width="${colW - 28}" height="6" fill="#E6ECF2" />`;
       svg += `<rect x="${x + 14}" y="74" width="${bw.toFixed(1)}" height="6" fill="#0D533B" />`;
@@ -1142,20 +1168,23 @@
               <tr>
                 <th class="col-center" style="width:40px;">比較</th>
                 <th style="min-width:165px;">學校名稱·社區</th>
-                <th class="col-center" style="width:62px;">體育</th>
-                <th class="col-center" style="width:62px;">音藝</th>
-                <th class="col-center" style="width:64px;">STEAM</th>
-                <th class="col-center" style="width:62px;">語文</th>
-                <th class="col-center" style="width:62px;">領袖</th>
-                <th class="col-center" style="width:62px;">交流</th>
-                <th style="width:128px;">六域總分</th>
-                <th style="min-width:210px;">核心特色標籤</th>
+                <th class="col-center" style="width:56px;">體育</th>
+                <th class="col-center" style="width:56px;">音藝</th>
+                <th class="col-center" style="width:58px;">STEAM</th>
+                <th class="col-center" style="width:56px;">語文</th>
+                <th class="col-center" style="width:56px;">領袖</th>
+                <th class="col-center" style="width:56px;">交流</th>
+                <th style="width:118px;">六域總分 (60)</th>
+                <th class="col-center" style="width:82px;">普及受惠</th>
+                <th style="min-width:190px;">核心特色標籤</th>
               </tr>
             </thead>
             <tbody>
               ${sorted.map((s) => {
                 const r = s.eca.domain_ratings;
                 const am = adjMapOf(s);
+                const brTip = `<strong>${esc(s.short_name)}｜全校普及受惠度 ${s.eca.breadth_score}/100</strong><div>${esc((s.eca.breadth_programs || []).join(" · ") || "常規校本普及")}</div>`;
+                const brCls = s.eca.breadth_score >= 76 ? "badge-ok" : s.eca.breadth_score >= 58 ? "badge-tier2" : "badge-tier3";
                 return `<tr class="clickable-row" data-row-sid="${s.sid}">
                   <td class="col-center" onclick="event.stopPropagation()"><input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} /></td>
                   <td>
@@ -1168,7 +1197,8 @@
                   <td class="col-center">${ratingChipAdj(r.language_culture, am.language_culture)}</td>
                   <td class="col-center">${ratingChipAdj(r.leadership_service, am.leadership_service)}</td>
                   <td class="col-center">${ratingChipAdj(r.exchanges, am.exchanges)}</td>
-                  <td><div class="inline-bar-wrap"><div class="inline-bar-track"><div class="inline-bar-fill" style="width:${(s.eca.domain_total / 30) * 100}%"></div></div><span class="inline-bar-val">${s.eca.domain_total}</span>${deltaBadge(s.eca.rating_delta)}</div></td>
+                  <td><div class="inline-bar-wrap"><div class="inline-bar-track"><div class="inline-bar-fill" style="width:${(s.eca.domain_total / 60) * 100}%"></div></div><span class="inline-bar-val">${fmtSc(s.eca.domain_total)}</span>${deltaBadge(s.eca.rating_delta)}</div></td>
+                  <td class="col-center" data-tip="${esc(brTip)}"><span class="badge ${brCls}">${s.eca.breadth_score}</span></td>
                   <td><div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div></td>
                 </tr>`;
               }).join("")}
@@ -1184,7 +1214,7 @@
           const sc = s.eca.domain_ratings[dom.key];
           const adj = adjMapOf(s)[dom.key];
           const domAw = (s.eca.latest_awards_2627 || []).filter((a) => a.domain === dom.key);
-          return `<div class="compact-row-card ${sc === 5 ? "tier-5" : ""}">
+          return `<div class="compact-row-card ${sc >= 9.0 ? "tier-5" : ""}">
             <div class="compact-row-top">
               <div class="compact-row-left">
                 ${ratingChipAdj(sc, adj)}
@@ -1236,8 +1266,8 @@
     svg += `<rect x="${padL}" y="6" width="11" height="9" fill="#94A3B8" /><text x="${padL + 15}" y="14" font-size="10.5" fill="#475569">25–26 報告基準</text>`;
     svg += `<rect x="${padL + 110}" y="6" width="11" height="9" fill="#0D533B" /><text x="${padL + 125}" y="14" font-size="10.5" font-weight="600" fill="#0D533B">26–27 實績覆核上調 (+Δ)</text>`;
 
-    [10, 20, 30].forEach((v) => {
-      const gx = padL + (v / 30) * barMax;
+    [20, 40, 60].forEach((v) => {
+      const gx = padL + (v / 60) * barMax;
       svg += `<line x1="${gx.toFixed(1)}" y1="${padT - 2}" x2="${gx.toFixed(1)}" y2="${H - 6}" stroke="#E6ECF2" stroke-width="1" />`;
     });
 
@@ -1246,8 +1276,8 @@
       const base = s.eca.domain_total_base;
       const delta = s.eca.rating_delta;
       const tot = s.eca.domain_total;
-      const wBase = (base / 30) * barMax;
-      const wDelta = (delta / 30) * barMax;
+      const wBase = (base / 60) * barMax;
+      const wDelta = (delta / 60) * barMax;
       const adjs = s.eca.rating_adjustments || [];
       const domTags = adjs.map((a) => (DOMAIN_MAP[a.domain] ? DOMAIN_MAP[a.domain].tiny : a.domain)).join("·");
       const tipLines = adjs.map((a) => `<div>• <b>${esc(DOMAIN_MAP[a.domain]?.short || a.domain)} ${a.old}→${a.new}</b>：${esc(a.reason)}</div>`).join("");
@@ -1350,7 +1380,7 @@
             <div class="compact-row-left">
               <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.name)}</button>
               <span class="badge ${fundCls(s.funding_type)}">${esc(fundGrp(s.funding_type))}</span>
-              <span class="sub-caption" style="display:inline;">${esc(s.subzone)} · 課外 <strong>${s.eca.domain_total}/30</strong>${deltaBadge(s.eca.rating_delta)}</span>
+              <span class="sub-caption" style="display:inline;">${esc(s.subzone)} · 課外 <strong>${fmtSc(s.eca.domain_total)}/60</strong>${deltaBadge(s.eca.rating_delta)}</span>
             </div>
             <div class="compact-row-right">
               ${socials ? `<span class="social-inline">${socials}</span>` : ""}
@@ -1685,7 +1715,7 @@
         const l25 = (em.trips_2526_list && em.trips_2526_list.length) ? em.trips_2526_list : ex.exchanges_2526;
         const l26 = (em.trips_2627_list && em.trips_2627_list.length) ? em.trips_2627_list : ex.exchanges_2627;
 
-        return `<div class="compact-row-card ${s.eca.domain_ratings.exchanges === 5 ? "tier-5" : ""}">
+        return `<div class="compact-row-card ${s.eca.domain_ratings.exchanges >= 9.0 ? "tier-5" : ""}">
           <div class="compact-row-top">
             <div class="compact-row-left">
               ${ratingChip(s.eca.domain_ratings.exchanges)}
@@ -1839,8 +1869,79 @@
     box.innerHTML = svg;
   }
 
-  // ==================== TAB 6: GUIDE, PROFILES & AUDIT ====================
+  // ==================== TAB 6: CUSTOM WEIGHT CALCULATOR, GUIDE & AUDIT ====================
+  function renderCustomWeightCalculator(list) {
+    const slidersBox = document.getElementById("cw-sliders");
+    if (!slidersBox.children.length) {
+      slidersBox.innerHTML = CW_ITEMS.map((it) => `
+        <div class="cw-slider-row">
+          <div class="cw-slider-top">
+            <label for="cw-rng-${it.key}">${esc(it.label)}</label>
+            <span class="cw-slider-val" id="cw-val-${it.key}">${STATE.cwWeights[it.key]}</span>
+          </div>
+          <input type="range" id="cw-rng-${it.key}" min="0" max="10" step="1" value="${STATE.cwWeights[it.key]}" data-cw-key="${it.key}" />
+        </div>
+      `).join("");
+    } else {
+      CW_ITEMS.forEach((it) => {
+        const rng = document.getElementById(`cw-rng-${it.key}`);
+        const valEl = document.getElementById(`cw-val-${it.key}`);
+        if (rng) rng.value = STATE.cwWeights[it.key];
+        if (valEl) valEl.textContent = STATE.cwWeights[it.key];
+      });
+    }
+
+    const w = STATE.cwWeights;
+    const wSum = Object.values(w).reduce((a, b) => a + b, 0);
+    const noteEl = document.getElementById("cw-weight-note");
+    if (wSum === 0) {
+      noteEl.textContent = "請至少為一項指標設定大於 0 的權重";
+      document.getElementById("cw-chart-container").innerHTML = `<p class="sub-caption" style="padding:12px;">全部權重為 0，無法排序。</p>`;
+      return;
+    }
+    noteEl.textContent = `總權重 ${wSum} · 學業佔 ${Math.round((w.academic / wSum) * 100)}%`;
+
+    const scored = list.map((s) => {
+      const hasAcad = s.academic.score_total != null;
+      const effAcadW = hasAcad ? w.academic : 0;
+      const effSum = effAcadW + w.sports + w.arts + w.steam + w.language_culture + w.leadership_service + w.exchanges + w.breadth;
+      const r = s.eca.domain_ratings;
+      const num =
+        (hasAcad ? s.academic.score_total * effAcadW : 0) +
+        (r.sports * 10) * w.sports +
+        (r.arts * 10) * w.arts +
+        (r.steam * 10) * w.steam +
+        (r.language_culture * 10) * w.language_culture +
+        (r.leadership_service * 10) * w.leadership_service +
+        (r.exchanges * 10) * w.exchanges +
+        (s.eca.breadth_score || 60) * w.breadth;
+      const matchScore = effSum > 0 ? num / effSum : 0;
+      return { s, matchScore, hasAcad };
+    }).sort((a, b) => b.matchScore - a.matchScore || a.s.sid.localeCompare(b.s.sid)).slice(0, 10);
+
+    const W = 540, rowH = 26, padL = 132, padR = 72, padT = 8, padB = 6;
+    const H = padT + scored.length * rowH + padB;
+    const barMax = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    scored.forEach((it, idx) => {
+      const y = padT + idx * rowH;
+      const bw = Math.max(4, (it.matchScore / 100) * barMax);
+      const col = idx < 3 ? "#0B1E36" : idx < 6 ? "#234770" : "#4F7CAC";
+      const tip = `<strong>#${idx + 1} ${esc(it.s.sid)} ${esc(it.s.name)}（匹配度 ${it.matchScore.toFixed(1)}%）</strong><div>學業：<b>${it.s.academic.score_total ?? "欠奉"}/100</b>｜課外：<b>${it.s.eca.domain_total}/60</b>｜普及：<b>${it.s.eca.breadth_score}</b></div><div style='color:#C6A45C;margin-top:2px;'>${esc(it.s.tagline)}</div>`;
+      svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
+        <text x="${padL - 8}" y="${y + 16}" text-anchor="end" font-size="11" font-weight="${idx < 3 ? "700" : "600"}" fill="#0B1E36">${idx + 1}. ${esc(it.s.sid)} ${esc(it.s.short_name)}</text>
+        <rect x="${padL}" y="${y + 5}" width="${barMax}" height="14" fill="#EEF2F6" />
+        <rect x="${padL}" y="${y + 5}" width="${bw.toFixed(1)}" height="14" fill="${col}" />
+        <text x="${(padL + bw + 6).toFixed(1)}" y="${y + 16}" font-size="10.8" font-weight="700" fill="${col}">${it.matchScore.toFixed(1)}%</text>
+      </g>`;
+    });
+    svg += "</svg>";
+    document.getElementById("cw-chart-container").innerHTML = svg;
+  }
+
   function renderGuideAndProfiles(list) {
+    renderCustomWeightCalculator(list);
     document.getElementById("talent-tabs").innerHTML = DATA.talent_profiles
       .map((tp) => `<button type="button" class="talent-tab-btn ${tp.id === STATE.talentId ? "active" : ""}" data-talent-id="${tp.id}">${esc(tp.title)}</button>`)
       .join("");
@@ -1859,7 +1960,7 @@
               <strong style="color:#0B1E36;font-size:13px;">${esc(s.sid)} ${esc(s.name)}</strong>
               <span class="badge ${fundCls(s.funding_type)}">${esc(zoneShort(s.subzone))}</span>
             </div>
-            <div style="font-size:11.5px;color:#475569;margin-bottom:6px;">學業：${esc(fmtRank(s.academic))}｜課外：${s.eca.domain_total}/30｜26/27：${fmtWan(s.finance.budget_2627_total)}</div>
+            <div style="font-size:11.5px;color:#475569;margin-bottom:6px;">學業：${esc(fmtRank(s.academic))}｜課外：${fmtSc(s.eca.domain_total)}/60｜普及：${s.eca.breadth_score}｜26/27：${fmtWan(s.finance.budget_2627_total)}</div>
             <div class="tag-row">${s.tags.slice(0, 3).map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>
           </div>`;
         }).join("")}
@@ -1895,11 +1996,11 @@
           <div class="profile-card-body">
             <div class="profile-kpi-row">
               <div class="p-kpi"><span>學業總分</span><strong>${ac.score_total != null ? ac.score_total + "/100" : "欠奉"}</strong></div>
-              <div class="p-kpi"><span>課外六域</span><strong>${s.eca.domain_total}/30${deltaBadge(s.eca.rating_delta)}</strong></div>
-              <div class="p-kpi"><span>26-27 預算</span><strong>${fmtWan(s.finance.budget_2627_total)}</strong></div>
+              <div class="p-kpi"><span>課外六域</span><strong>${fmtSc(s.eca.domain_total)}/60${deltaBadge(s.eca.rating_delta)}</strong></div>
+              <div class="p-kpi"><span>普及受惠度</span><strong>${s.eca.breadth_score}/100</strong></div>
             </div>
             <div class="profile-domains-mini">
-              ${DOMAINS.map((d) => `<div class="d-mini r-${r[d.key]}">${d.short.slice(0, 2)}<b>${r[d.key]}</b></div>`).join("")}
+              ${DOMAINS.map((d) => `<div class="d-mini r-${ratingBucket(r[d.key])}">${d.short.slice(0, 2)}<b>${fmtSc(r[d.key])}</b></div>`).join("")}
             </div>
             <div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>
           </div>
@@ -2007,24 +2108,24 @@
       </div>
 
       <div class="dossier-kpi-4">
-        <div class="d-stat"><span>2026 學業綜合評分</span><strong>${ac.score_total != null ? ac.score_total + " / 100" : "資料欠奉"}</strong></div>
-        <div class="d-stat"><span>課外活動六域總分${s.eca.rating_delta > 0 ? `（原 ${s.eca.domain_total_base}）` : ""}</span><strong>${s.eca.domain_total} / 30${deltaBadge(s.eca.rating_delta)}</strong></div>
+        <div class="d-stat"><span>v2.0 純學術評分（${esc(ac.confidence_grade)}級）</span><strong>${ac.score_total != null ? `${ac.score_total}/100 (±${ac.margin_of_error})` : "資料欠奉"}</strong></div>
+        <div class="d-stat"><span>課外六域（0–10細分）${s.eca.rating_delta > 0 ? `原${s.eca.domain_total_base}` : ""}</span><strong>${fmtSc(s.eca.domain_total)} / 60${deltaBadge(s.eca.rating_delta)}</strong></div>
+        <div class="d-stat"><span>全校普及受惠度（${esc(s.eca.breadth_tier)}）</span><strong>${s.eca.breadth_score} / 100</strong></div>
         <div class="d-stat"><span>25–26 實際開支 ／ 26–27 預算</span><strong>${fmtWan(f.actual_2526_total)} ／ ${fmtWan(f.budget_2627_total)}</strong></div>
-        <div class="d-stat"><span>姊妹學校 ／ ESLASG</span><strong>${ex.sister_count} 所 ／ ${fmtWan(f.eslasg_2627_num)}</strong></div>
       </div>
 
       <div class="dossier-charts-row">
         <div class="dossier-chart-box">
-          <h4>學業實力五維度得分結構（滿分 100）</h4>
+          <h4>v2.0 純學術五維得分結構（滿分 100 · ${esc(ac.confidence)}）</h4>
           ${buildAcademicDimsSVG(ac)}
           <div style="margin-top:8px;font-size:11.5px;color:#475569;">
-            <strong>332A2：</strong>${esc(ac.kpi_num.dse_332a2_lbl)} ｜ <strong>學士：</strong>${esc(ac.kpi_num.degree_lbl)}
+            <strong>332A2：</strong>${esc(ac.kpi_num.dse_332a2_lbl)} ｜ <strong>學士：</strong>${esc(ac.kpi_num.degree_lbl)}${ac.pure_dse_score != null && ac.pure_dse_score < ac.score_total ? ` ｜ <strong>純文憑試分：</strong>${ac.pure_dse_score}` : ""}${ac.yr3_volatility_pp != null ? ` ｜ <strong>三年極差：</strong>${ac.yr3_volatility_pp}pp` : ""}
           </div>
         </div>
         <div class="dossier-chart-box" style="text-align:center;">
-          <h4>課外活動六大範疇雷達（滿分 5）</h4>
+          <h4>課外活動六大範疇雷達（滿分 10）</h4>
           ${buildRadarSVG(radarSeries, 220)}
-          ${s.eca.rating_delta > 0 ? `<div style="font-size:11px;color:#475569;margin-top:4px;"><span style="display:inline-block;width:14px;border-top:2px dashed #94A3B8;vertical-align:middle;margin-right:4px;"></span>25–26 PDF 基準（${s.eca.domain_total_base}）　<span style="display:inline-block;width:14px;border-top:2px solid #0D533B;vertical-align:middle;margin-right:4px;"></span>26–27 修訂（${s.eca.domain_total}）</div>` : ""}
+          ${s.eca.rating_delta > 0 ? `<div style="font-size:11px;color:#475569;margin-top:4px;"><span style="display:inline-block;width:14px;border-top:2px dashed #94A3B8;vertical-align:middle;margin-right:4px;"></span>25–26 報告基準（${s.eca.domain_total_base}/60）　<span style="display:inline-block;width:14px;border-top:2px solid #0D533B;vertical-align:middle;margin-right:4px;"></span>26–27 暫定修訂（${s.eca.domain_total}/60）</div>` : ""}
         </div>
       </div>
 
@@ -2231,9 +2332,9 @@
 
     const rows = [
       ["社區／類別／教學語言", (s) => ({ html: `${esc(s.subzone)}｜${esc(s.funding_type)}｜${esc(s.moi)}`, best: false })],
-      ["2026 學業總分與排名", (s) => ({ html: `<strong>${s.academic.score_total ?? "欠奉"}/100</strong>（${esc(fmtRank(s.academic))} · ${esc(s.academic.tier)}）`, best: bestAcad != null && s.academic.score_total === bestAcad })],
+      ["v2.0 學業總分與可信度", (s) => ({ html: `<strong>${s.academic.score_total ?? "欠奉"}/100</strong> ${confBadge(s.academic)}（${esc(fmtRank(s.academic))} · ${esc(s.academic.tier)}）`, best: bestAcad != null && s.academic.score_total === bestAcad })],
       ["332A2 門檻 ／ 大學學士比率", (s) => ({ html: `${esc(s.academic.kpi_num.dse_332a2_lbl)} ／ ${esc(s.academic.kpi_num.degree_lbl)}`, best: false })],
-      ["課外活動六域總分", (s) => ({ html: `<strong>${s.eca.domain_total} / 30</strong>${deltaBadge(s.eca.rating_delta)}`, best: bestEca != null && s.eca.domain_total === bestEca })],
+      ["課外六域總分 ／ 普及受惠度", (s) => ({ html: `<strong>${fmtSc(s.eca.domain_total)} / 60</strong>${deltaBadge(s.eca.rating_delta)} ｜ 普及 <b>${s.eca.breadth_score}</b>`, best: bestEca != null && s.eca.domain_total === bestEca })],
       ...DOMAINS.map((d) => {
         const bDom = bestNum((s) => s.eca.domain_ratings[d.key]);
         return [d.short, (s) => ({ html: ratingChipAdj(s.eca.domain_ratings[d.key], adjMapOf(s)[d.key]), best: bDom != null && s.eca.domain_ratings[d.key] === bDom && list.some((x) => x.eca.domain_ratings[d.key] < bDom) })];
@@ -2267,11 +2368,11 @@
 
       <div class="compare-visual-grid">
         <div class="compare-chart-card" style="text-align:center;">
-          <h4>課外活動六大範疇疊加雷達（滿分 5）</h4>
+          <h4>課外活動六大範疇疊加雷達（滿分 10）</h4>
           ${radar}
         </div>
         <div class="compare-chart-card">
-          <h4>2026 學業五維度分數並排對比</h4>
+          <h4>v2.0 純學術五維分數並排對比</h4>
           ${acadSvg}
         </div>
       </div>
@@ -2469,6 +2570,24 @@
         renderExchanges(scopedSchools());
       });
     });
+    // Custom-weight sliders & presets (Tab 6)
+    document.getElementById("cw-sliders").addEventListener("input", (e) => {
+      const rng = e.target.closest("[data-cw-key]");
+      if (!rng) return;
+      STATE.cwWeights[rng.dataset.cwKey] = Number(rng.value);
+      document.querySelectorAll("#cw-preset-pills .pill-btn").forEach((b) => b.classList.remove("active"));
+      renderCustomWeightCalculator(scopedSchools());
+    });
+    document.getElementById("cw-preset-pills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cw-preset]");
+      if (!btn) return;
+      const preset = CW_PRESETS[btn.dataset.cwPreset];
+      if (!preset) return;
+      STATE.cwWeights = { ...preset };
+      document.querySelectorAll("#cw-preset-pills .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderCustomWeightCalculator(scopedSchools());
+    });
+
     ["prof-search", "prof-sort"].forEach((id) => {
       document.getElementById(id).addEventListener("input", () => renderGuideAndProfiles(scopedSchools()));
       document.getElementById(id).addEventListener("change", () => renderGuideAndProfiles(scopedSchools()));
