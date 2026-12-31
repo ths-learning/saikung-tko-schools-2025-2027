@@ -295,13 +295,39 @@ body {
 .kpi-value { font-family: var(--font-serif); font-size: 21px; font-weight: 700; color: var(--navy-900); font-variant-numeric: tabular-nums; line-height: 1.2; }
 .kpi-sub { margin-top: 4px; font-size: 11px; color: var(--slate-500); }
 
-/* ==================== Tseung Kwan O Corridor Community Map ==================== */
-.corridor-rail {
+/* ==================== Chart 1: District Schools Overview Grid ==================== */
+.overview-school-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  position: relative;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
+.ov-school-tile {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--navy-800);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-sans);
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.ov-school-tile.f-gov { border-left-color: var(--burgundy); }
+.ov-school-tile.f-dss { border-left-color: var(--gold); }
+.ov-school-tile.f-aided { border-left-color: var(--navy-800); }
+.ov-school-tile.is-filtered-out { opacity: 0.28; }
+.ov-school-tile:hover { background: #EDF3FA; border-color: var(--navy-900); }
+.ov-left { min-width: 0; overflow: hidden; }
+.ov-name { font-size: 12.5px; font-weight: 700; color: var(--navy-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.ov-sub { font-size: 10.5px; color: var(--slate-500); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.ov-right { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.ov-acad { font-size: 12.5px; font-weight: 700; color: var(--navy-900); display: block; line-height: 1.2; }
+.ov-eca { font-size: 10.5px; color: var(--emerald); font-weight: 600; display: block; margin-top: 1px; }
 .corridor-col {
   border: 1px solid var(--border);
   background: #FCFDFE;
@@ -1082,6 +1108,7 @@ body {
 @media (max-width: 1120px) {
   .kpi-grid { grid-template-columns: repeat(3, 1fr); }
   .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .overview-school-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .corridor-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .two-col-grid, .scatter-layout, .dossier-charts-row, .kv-grid-3, .cw-layout { grid-template-columns: minmax(0, 1fr); }
   .shifts-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1096,6 +1123,7 @@ body {
   .scope-inner, .compare-dock-inner { padding: 8px 14px; }
   .masthead-right { align-items: flex-start; }
   .kpi-grid, .dossier-kpi-4 { grid-template-columns: repeat(2, 1fr); }
+  .overview-school-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .corridor-rail { grid-template-columns: 1fr; }
   .shifts-grid, .profile-grid, .talent-school-grid, .methodology-list, .kv-grid, .cmp-select-grid, .ib-highlight-strip, .cw-sliders { grid-template-columns: 1fr; }
   .quick-jump-input, .quick-jump-input:focus { width: 100%; }
