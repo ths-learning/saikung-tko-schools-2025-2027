@@ -222,6 +222,7 @@ body {
 .count-pill { background: var(--gold); color: #FFFFFF; font-size: 11px; padding: 1px 6px; border-radius: 2px; font-variant-numeric: tabular-nums; }
 
 .pill-switch { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill-switch-sm .pill-btn { padding: 3px 9px; font-size: 11.5px; }
 .pill-btn {
   appearance: none; background: var(--bg-subtle); border: 1px solid var(--border-strong);
   color: var(--slate-700); padding: 5px 11px; font-family: var(--font-sans); font-size: 12px;
@@ -447,6 +448,94 @@ body {
   padding: 1px 6px;
   border-radius: 2px;
   white-space: nowrap;
+}
+.acad-tag-chip {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--navy-900);
+  background: #F4F7FB;
+  border: 1px solid #C6D3E3;
+  padding: 1px 6px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+/* ==================== 3-Year DSE Series Pills & Star Callouts ==================== */
+.yr-series {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.yr-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 2px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  border: 1px solid #D5DCE6;
+  background: #F8FAFC;
+  font-size: 10.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.yr-pill.yr-24 { background: #F4F6F9; border-color: #CBD5E1; color: var(--slate-700); }
+.yr-pill.yr-25 { background: #FBF8F1; border-color: #DFCFAF; color: #6E5118; }
+.yr-pill.yr-26 { background: #EBF1F8; border-color: #9FB6D4; color: var(--navy-900); font-weight: 700; }
+.yr-pill.is-na { background: #FAFAFB; border-color: #E5E9F0; color: #94A3B8; font-weight: 400; }
+.yr-pill-tag { font-size: 9px; color: var(--slate-500); font-weight: 600; white-space: nowrap; }
+.yr-pill.yr-26 .yr-pill-tag { color: var(--navy-700); }
+.yr-pill-val { font-size: 10.5px; white-space: nowrap; }
+.yr-muted-lbl { font-size: 11.5px; color: var(--slate-600); font-weight: 500; }
+.yr-ib-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6E5118;
+  background: #F6F1E5;
+  border: 1px solid #DFCFAF;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ib-highlight-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.star-hl-card {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  background: #FAFBFD;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  padding: 8px 10px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+.star-hl-card:hover { background: #EDF3FA; border-color: var(--navy-900); }
+.star-hl-card.is-dim { opacity: 0.42; }
+.star-hl-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 2px; }
+.star-hl-name { font-size: 12px; font-weight: 700; color: var(--navy-900); }
+.star-hl-kicker { font-size: 10px; font-weight: 700; color: #6E5118; background: #F6F1E5; border: 1px solid #DFCFAF; padding: 0 5px; border-radius: 2px; }
+.star-hl-val { font-family: var(--font-serif); font-size: 15px; font-weight: 700; color: var(--navy-900); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.star-hl-sub { font-size: 10.5px; color: var(--slate-600); margin-top: 2px; }
+.dse3-trend-callout {
+  background: #F4F7FB;
+  border: 1px solid #C6D3E3;
+  border-left: 3px solid var(--navy-900);
+  padding: 9px 12px;
+  font-size: 12px;
+  color: var(--ink);
+  margin-bottom: 10px;
+  line-height: 1.6;
 }
 
 /* Data Completeness Strip */
@@ -892,7 +981,7 @@ body {
   .masthead-right { align-items: flex-start; }
   .kpi-grid, .dossier-kpi-4 { grid-template-columns: repeat(2, 1fr); }
   .corridor-rail { grid-template-columns: 1fr; }
-  .shifts-grid, .profile-grid, .talent-school-grid, .methodology-list, .kv-grid, .cmp-select-grid { grid-template-columns: 1fr; }
+  .shifts-grid, .profile-grid, .talent-school-grid, .methodology-list, .kv-grid, .cmp-select-grid, .ib-highlight-strip { grid-template-columns: 1fr; }
   .quick-jump-input, .quick-jump-input:focus { width: 100%; }
   .quick-jump-wrap { width: 100%; }
   .quick-jump-menu { left: 0; right: 0; width: 100%; }
