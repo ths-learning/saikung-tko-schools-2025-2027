@@ -16,7 +16,7 @@
     { key: "sports", textKey: "sports_mvpa60", short: "體育健康", tiny: "體育", label: "體育與健康校園" },
     { key: "arts", textKey: "arts_music", short: "音樂演藝", tiny: "音藝", label: "音樂、視藝與表演藝術" },
     { key: "steam", textKey: "steam_academic", short: "STEAM", tiny: "創科", label: "STEAM、創科與學術拔尖" },
-    { key: "language_culture", textKey: "language_culture", short: "語文文化", tiny: "語文", label: "語文、演辯與中華文化" },
+    { key: "language_culture", textKey: "language_culture", short: "語文文化", tiny: "語文", label: "語文、辯論與中華文化" },
     { key: "leadership_service", textKey: "leadership_uniform_service", short: "領袖服務", tiny: "領袖", label: "領袖、制服與社會服務" },
     { key: "exchanges", textKey: "exchanges_global", short: "境外交流", tiny: "交流", label: "姊妹學校與境外交流" },
   ];
@@ -72,7 +72,7 @@
 
   const fmtHKD = (v, d = 0) => (v == null || Number.isNaN(v) ? "—" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
   const fmtWan = (v) => (v == null || Number.isNaN(v) ? "—" : Math.abs(v) >= 10000 ? "HK$" + (v / 10000).toFixed(1) + "萬" : "HK$" + fmtHKD(v, 0));
-  const fmtRank = (ac) => (ac && ac.rank_num ? `第 ${ac.rank_label} 位` : "未評級");
+  const fmtRank = (ac) => (ac && ac.rank_num ? `第 ${ac.rank_label} 位` : "未有評級");
   const fundGrp = (f) => (f.includes("官立") ? "官立" : f.includes("直資") ? "直資" : "資助");
   const fundCls = (f) => (fundGrp(f) === "官立" ? "badge-gov" : fundGrp(f) === "直資" ? "badge-dss" : "badge-aided");
   const fundLineCls = (f) => (fundGrp(f) === "官立" ? "f-gov" : fundGrp(f) === "直資" ? "f-dss" : "f-aided");
@@ -87,10 +87,10 @@
   const adjMapOf = (s) => Object.fromEntries((s.eca.rating_adjustments || []).map((a) => [a.domain, a]));
   const ratingChipAdj = (v, adj) => {
     if (!adj) return ratingChip(v);
-    const tip = `<strong>2026–27 實績核校調升：${adj.old} → ${adj.new}</strong><div>${esc(adj.reason)}</div>`;
+    const tip = `<strong>2026–27 實績覆核上調：${adj.old} → ${adj.new}</strong><div>${esc(adj.reason)}</div>`;
     return `<span class="rating-chip r-${v} is-upgraded" data-tip="${esc(tip)}">${v}↑</span>`;
   };
-  const deltaBadge = (delta) => (delta > 0 ? `<span class="delta-pill" title="經 2026–27 官網及社媒最新實績調升">+${delta}</span>` : "");
+  const deltaBadge = (delta) => (delta > 0 ? `<span class="delta-pill" title="經 2026–27 校網及社交媒體最新實績上調">+${delta}</span>` : "");
   const zoneShort = (z) => z.replace("將軍澳·", "").replace("西貢·竹角/市中心", "西貢");
 
   function completenessCount(s) {
@@ -187,7 +187,7 @@
       { label: "透明走勢", val: ac.dims.transparency, max: 10, col: "#64748B" },
     ];
     if (ac.score_total == null) {
-      return `<div style="padding:36px 12px;text-align:center;color:#7A2331;font-size:12.5px;background:#FBF7F8;border:1px solid #DEC0C6;">該校 2026 公開試整體數據從缺，如實列為「未評級」，不作無根據推估。</div>`;
+      return `<div style="padding:36px 12px;text-align:center;color:#7A2331;font-size:12.5px;background:#FBF7F8;border:1px solid #DEC0C6;">該校 2026 公開試整體數據未見公開，如實列為「未有評級」，不作無根據推算。</div>`;
     }
     const W = 420, rowH = 34, padL = 74, padR = 54, padT = 8;
     const H = padT + dims.length * rowH + 14;
@@ -235,7 +235,7 @@
           svg += `<rect x="${padL}" y="${y}" width="${bw.toFixed(1)}" height="${barH}" fill="${palette[si]}" />`;
           svg += `<text x="${(padL + bw + 5).toFixed(1)}" y="${y + 9.5}" font-size="10" font-weight="700" fill="${palette[si]}">${v}</text>`;
         } else {
-          svg += `<text x="${padL + 5}" y="${y + 9.5}" font-size="9.5" fill="#94A3B8">從缺</text>`;
+          svg += `<text x="${padL + 5}" y="${y + 9.5}" font-size="9.5" fill="#94A3B8">欠奉</text>`;
         }
       });
     });
@@ -255,11 +255,11 @@
     const awCnt = list.reduce((a, s) => a + (s.eca.latest_awards_2627 || []).length, 0);
 
     const kpis = [
-      { label: "範圍內學校數", val: `${list.length} 所`, sub: `第一／二梯隊 ${t12} 校`, cls: "" },
-      { label: "25–26 核實 LWL 總實支", val: rep25.length ? `HK$${(rep25.reduce((a, b) => a + b, 0) / 10000).toFixed(0)}萬` : "—", sub: `已公開 ${rep25.length} 校合計`, cls: "accent-gold" },
-      { label: "26–27 核實 LWL 總預算", val: bud26.length ? `HK$${(bud26.reduce((a, b) => a + b, 0) / 10000).toFixed(0)}萬` : "—", sub: `已公開 ${bud26.length} 校合計`, cls: "accent-gold" },
-      { label: "課外六域平均分", val: `${avgEca} / 30`, sub: `26+分 ${list.filter((s) => s.eca.domain_total >= 26).length} 校 · ${upgradedCnt} 校26-27調升`, cls: "accent-emerald" },
-      { label: "具名姊妹學校數", val: `${sisSum} 所次`, sub: `具海外交流 ${list.filter((s) => s.exchanges.regions.includes("海外及亞太歐美")).length} 校`, cls: "" },
+      { label: "範圍內學校數目", val: `${list.length} 所`, sub: `第一／二層級 ${t12} 校`, cls: "" },
+      { label: "25–26 核實 LWL 實際開支", val: rep25.length ? `HK$${(rep25.reduce((a, b) => a + b, 0) / 10000).toFixed(0)}萬` : "—", sub: `已公開 ${rep25.length} 校合計`, cls: "accent-gold" },
+      { label: "26–27 核實 LWL 預算開支", val: bud26.length ? `HK$${(bud26.reduce((a, b) => a + b, 0) / 10000).toFixed(0)}萬` : "—", sub: `已公開 ${bud26.length} 校合計`, cls: "accent-gold" },
+      { label: "課外六域平均分", val: `${avgEca} / 30`, sub: `26+分 ${list.filter((s) => s.eca.domain_total >= 26).length} 校 · ${upgradedCnt} 校26-27上調`, cls: "accent-emerald" },
+      { label: "具名姊妹學校數目", val: `${sisSum} 所次`, sub: `具海外交流 ${list.filter((s) => s.exchanges.regions.includes("海外及亞太歐美")).length} 校`, cls: "" },
       { label: "已驗證官方 PDF", val: `${DATA.pdfs.filter((p) => list.some((s) => s.sid === p.sid)).length} 份`, sub: `DSE評級 ${rated.length}/${list.length} · 26-27實績 ${awCnt} 項`, cls: "accent-burgundy" },
     ];
     document.getElementById("kpi-grid").innerHTML = kpis
@@ -290,19 +290,19 @@
         const isDim = (STATE.zone === "tko" && cz.saikung) || (STATE.zone !== "all" && STATE.zone !== "tko" && STATE.zone !== cz.key);
 
         return `<div class="corridor-col ${cz.saikung ? "is-saikung" : ""} ${isAct ? "is-active" : ""} ${isDim ? "is-dimmed" : ""}">
-          <button type="button" class="corridor-head" data-pick-zone="${esc(cz.key)}" title="點擊篩選「${esc(cz.station)}」社區">
+          <button type="button" class="corridor-head" data-pick-zone="${esc(cz.key)}" title="按此篩選「${esc(cz.station)}」社區">
             <div class="corridor-head-top">
               <span class="corridor-station">${esc(cz.station)}</span>
               <span class="corridor-badge">${grp.length} 校</span>
             </div>
-            <div class="corridor-stats">首二梯隊 ${t12} · 課外均 ${avgEca}</div>
+            <div class="corridor-stats">首二層級 ${t12} · 課外均 ${avgEca}</div>
           </button>
           <div class="corridor-list">
             ${grp.map((s) => {
               const out = !scopedSet.has(s.sid);
               const rLbl = s.academic.rank_num ? `#${s.academic.rank_label}` : "未評";
-              const aVal = s.academic.score_total != null ? `${s.academic.score_total}分` : "從缺";
-              const upTxt = s.eca.rating_delta > 0 ? `（26–27 實績調升 +${s.eca.rating_delta}）` : "";
+              const aVal = s.academic.score_total != null ? `${s.academic.score_total}分` : "欠奉";
+              const upTxt = s.eca.rating_delta > 0 ? `（26–27 實績上調 +${s.eca.rating_delta}）` : "";
               const tip = `<strong>${esc(s.sid)} ${esc(s.name)}</strong><div>${esc(s.address)}｜${esc(s.funding_type)}</div><div>學業：<b>${aVal}</b>（${esc(fmtRank(s.academic))}）｜課外：<b>${s.eca.domain_total}/30</b>${upTxt}</div><div style='color:#C6A45C;margin-top:2px;'>${esc(s.tagline)}</div>`;
               return `<button type="button" class="corridor-item ${fundLineCls(s.funding_type)} ${out ? "is-filtered-out" : ""}" data-open-dossier="${s.sid}" data-tip="${esc(tip)}">
                 <div class="ci-left">
@@ -345,8 +345,8 @@
     }
     svg += `<line x1="${qx.toFixed(1)}" y1="${pad.t}" x2="${qx.toFixed(1)}" y2="${H - pad.b}" stroke="#94A3B8" stroke-dasharray="4,4" stroke-width="1.2" />`;
     svg += `<line x1="${pad.l}" y1="${qy.toFixed(1)}" x2="${W - pad.r}" y2="${qy.toFixed(1)}" stroke="#94A3B8" stroke-dasharray="4,4" stroke-width="1.2" />`;
-    svg += `<text x="${W - pad.r}" y="${pad.t - 11}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0D533B">雙強旗艦象限（學業≥75｜課外≥26）</text>`;
-    svg += `<text x="${pad.l + 4}" y="${pad.t - 11}" text-anchor="start" font-size="11.5" font-weight="600" fill="#475569">課外特色領軍象限（課外≥26）</text>`;
+    svg += `<text x="${W - pad.r}" y="${pad.t - 11}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0D533B">學業及課外雙強象限（學業≥75｜課外≥26）</text>`;
+    svg += `<text x="${pad.l + 4}" y="${pad.t - 11}" text-anchor="start" font-size="11.5" font-weight="600" fill="#475569">課外表現突出象限（課外≥26）</text>`;
     svg += `<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#334155" stroke-width="1.3" />`;
     svg += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#334155" stroke-width="1.3" />`;
     svg += `<text x="${(pad.l + W - pad.r) / 2}" y="${H - 9}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1E36">2026 學業綜合評分（滿分 100）</text>`;
@@ -444,10 +444,10 @@
     const chips = (arr) => arr.length ? arr.map((s) => `<button type="button" class="school-link-chip" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.short_name)}</button>`).join("") : `<span class="sub-caption">目前篩選無符合學校</span>`;
 
     document.getElementById("overview-quadrant-list").innerHTML = `
-      <div class="quadrant-box"><h3>雙強旗艦（學業≥75 且 課外≥26 · ${q1.length}校）</h3><div class="quadrant-chips">${chips(q1)}</div></div>
-      <div class="quadrant-box"><h3>課外領軍突圍（課外≥25 · ${q2.length}校）</h3><div class="quadrant-chips">${chips(q2)}</div></div>
+      <div class="quadrant-box"><h3>學業課外雙強（學業≥75 且 課外≥26 · ${q1.length}校）</h3><div class="quadrant-chips">${chips(q1)}</div></div>
+      <div class="quadrant-box"><h3>課外表現突出（課外≥25 · ${q2.length}校）</h3><div class="quadrant-chips">${chips(q2)}</div></div>
       <div class="quadrant-box"><h3>學業前列均衡校（學業≥75 · ${q3.length}校）</h3><div class="quadrant-chips">${chips(q3)}</div></div>
-      <div class="quadrant-box"><h3>DSE 從缺但課外領軍（${qURange} · ${qU.length}校）</h3><div class="quadrant-chips">${chips(qU)}</div></div>
+      <div class="quadrant-box"><h3>文憑試未公開而課外突出（${qURange} · ${qU.length}校）</h3><div class="quadrant-chips">${chips(qU)}</div></div>
     `;
   }
 
@@ -469,7 +469,7 @@
     const barW = W - padL - padR;
 
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
-    svg += `<rect x="${padL}" y="5" width="10" height="9" fill="#0B1E36"/><text x="${padL + 14}" y="13" font-size="10.5" fill="#334155">第一/二梯隊校數</text>`;
+    svg += `<rect x="${padL}" y="5" width="10" height="9" fill="#0B1E36"/><text x="${padL + 14}" y="13" font-size="10.5" fill="#334155">第一/二層級校數</text>`;
     svg += `<rect x="${padL + 108}" y="5" width="10" height="9" fill="#CBD5E1"/><text x="${padL + 122}" y="13" font-size="10.5" fill="#334155">其餘校數</text>`;
     svg += `<rect x="${padL + 184}" y="5" width="10" height="9" fill="#9C7B38"/><text x="${padL + 198}" y="13" font-size="10.5" fill="#334155">26/27 平均預算</text>`;
 
@@ -481,14 +481,14 @@
       const wAll = (r.total / maxSchools) * barW;
       const wT12 = (r.t12 / maxSchools) * barW;
       const wBud = (r.avgBud / maxBud) * barW;
-      const tip = `<strong>${esc(r.z)}（${r.total} 校）</strong><div>首二梯隊：<b>${r.t12} 校</b>｜直資：<b>${r.dss} 校</b></div><div>已評級學業均分：<b>${r.avgAcad != null ? r.avgAcad.toFixed(1) : "—"}</b>｜課外均分：<b>${r.avgEca.toFixed(1)}/30</b></div><div>26/27 LWL 平均預算（${r.b26Count}校）：<b>${fmtWan(r.avgBud)}</b></div><div style='color:#C6A45C;margin-top:2px;'>${esc(r.names.join(" · "))}</div>`;
+      const tip = `<strong>${esc(r.z)}（${r.total} 校）</strong><div>首二層級：<b>${r.t12} 校</b>｜直資：<b>${r.dss} 校</b></div><div>已評級學業均分：<b>${r.avgAcad != null ? r.avgAcad.toFixed(1) : "—"}</b>｜課外均分：<b>${r.avgEca.toFixed(1)}/30</b></div><div>26/27 LWL 平均預算（${r.b26Count}校）：<b>${fmtWan(r.avgBud)}</b></div><div style='color:#C6A45C;margin-top:2px;'>${esc(r.names.join(" · "))}</div>`;
       svg += `<g class="svg-row-hover" style="cursor:pointer;" data-pick-zone="${esc(r.z)}" data-tip="${esc(tip)}">`;
       if (isAct) svg += `<rect x="2" y="${y}" width="${W - 4}" height="${rowH - 4}" fill="#EDF3FA" stroke="#B8CBE3" />`;
       svg += `<text x="${padL - 8}" y="${y + 18}" text-anchor="end" font-size="12" font-weight="700" fill="#0B1E36">${esc(r.short)}</text>`;
       svg += `<text x="${padL - 8}" y="${y + 33}" text-anchor="end" font-size="10" fill="#64748B">課外均 ${r.avgEca.toFixed(1)}</text>`;
       svg += `<rect x="${padL}" y="${y + 6}" width="${wAll.toFixed(1)}" height="12" fill="#CBD5E1" />`;
       svg += `<rect x="${padL}" y="${y + 6}" width="${wT12.toFixed(1)}" height="12" fill="#0B1E36" />`;
-      svg += `<text x="${(padL + wAll + 6).toFixed(1)}" y="${y + 16}" font-size="10.5" font-weight="600" fill="#1E293B">${r.total}校（首二梯隊${r.t12}·直資${r.dss}）</text>`;
+      svg += `<text x="${(padL + wAll + 6).toFixed(1)}" y="${y + 16}" font-size="10.5" font-weight="600" fill="#1E293B">${r.total}校（首二層級${r.t12}·直資${r.dss}）</text>`;
       svg += `<rect x="${padL}" y="${y + 23}" width="${wBud.toFixed(1)}" height="11" fill="#9C7B38" />`;
       svg += `<text x="${(padL + wBud + 6).toFixed(1)}" y="${y + 33}" font-size="10.5" font-weight="600" fill="#6E5118">均 ${fmtWan(r.avgBud)}（${r.b26Count}校）</text>`;
       svg += `</g>`;
@@ -536,7 +536,7 @@
         dd.classList.remove("hidden");
         const extraNote = it.id === "langs" ? "（另王華湘 26/27 申辦中）" : "";
         dd.innerHTML = `
-          <div class="drilldown-title">${esc(it.label)}（符合 ${it.schools.length} 校${extraNote}，點擊檢視檔案）：</div>
+          <div class="drilldown-title">${esc(it.label)}（符合 ${it.schools.length} 校${extraNote}，按校名檢視詳情）：</div>
           <div class="quadrant-chips">${it.schools.map((s) => `<button type="button" class="school-link-chip" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.short_name)}${it.id === "langs" ? ` (${s.langs.join("/")})` : it.id === "apl" ? ` (${fmtWan(s.apl_hkd)})` : ""}</button>`).join("") || "無"}</div>
         `;
       });
@@ -666,7 +666,7 @@
 
     let rows = list.filter((s) => {
       if (fTier !== "all") {
-        if (fTier === "未評級") { if (s.academic.score_total != null) return false; }
+        if (fTier === "未有評級") { if (s.academic.score_total != null) return false; }
         else if (!s.academic.tier.includes(fTier)) return false;
       }
       if (q) {
@@ -705,7 +705,7 @@
         const kn = ac.kpi_num;
         const scoreBar = ac.score_total != null
           ? `<div class="inline-bar-wrap"><div class="inline-bar-track"><div class="inline-bar-fill" style="width:${ac.score_total}%"></div></div><span class="inline-bar-val">${ac.score_total}</span></div>`
-          : `<span class="sub-caption">資料從缺</span>`;
+          : `<span class="sub-caption">資料欠奉</span>`;
         const ny = ac.numeric_years_count || 0;
         const nyCls = ny === 3 ? "badge-ok" : ny === 2 ? "badge-tier2" : ny === 1 ? "badge-tier3" : "badge-miss";
         const acadTags = ac.academic_tags || [];
@@ -718,7 +718,7 @@
           </td>
           <td class="col-center">
             <span class="badge ${fundCls(s.funding_type)}">${esc(fundGrp(s.funding_type))}</span>
-            <div style="margin-top:3px;"><span class="badge ${tierCls(ac.tier)}">${esc(ac.tier.replace("暫不列硬排名", "未評級"))}</span></div>
+            <div style="margin-top:3px;"><span class="badge ${tierCls(ac.tier)}">${esc(ac.tier.replace(/暫不列.*排名/, "未有評級"))}</span></div>
           </td>
           <td>${scoreBar}</td>
           <td>${renderYrPillsCell(s, "dse_332a2", kn.dse_332a2_lbl, "")}</td>
@@ -1094,7 +1094,7 @@
       svg += `<g class="svg-row-hover" style="cursor:pointer;" data-pick-domain="${d.key}">`;
       svg += `<rect x="${x + 4}" y="6" width="${colW - 8}" height="${H - 12}" fill="${isAct ? "#EDF3FA" : "#FFFFFF"}" stroke="${isAct ? "#0B1E36" : "#D5DCE6"}" stroke-width="${isAct ? 1.6 : 1}" />`;
       svg += `<text x="${x + colW / 2}" y="25" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0B1E36">${esc(d.short)}</text>`;
-      svg += `<text x="${x + colW / 2}" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#0D533B">${c5} 校領軍</text>`;
+      svg += `<text x="${x + colW / 2}" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#0D533B">${c5} 校表現卓越</text>`;
       svg += `<text x="${x + colW / 2}" y="64" text-anchor="middle" font-size="10.5" fill="#475569">4分強項 ${c4} 校｜均 ${avg}</text>`;
       const bw = Math.min(1, c5 / Math.max(1, list.length)) * (colW - 28);
       svg += `<rect x="${x + 14}" y="74" width="${colW - 28}" height="6" fill="#E6ECF2" />`;
@@ -1174,13 +1174,13 @@
               </div>
               <div class="compact-row-right">
                 <div class="tag-row">${s.tags.slice(0, 3).map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>
-                <button type="button" class="btn btn-secondary btn-sm" data-open-dossier="${s.sid}">完整檔案</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-open-dossier="${s.sid}">檢視詳情</button>
               </div>
             </div>
             <details class="inline-details">
               <summary>展開「${esc(dom.label)}」實證文字${domAw.length ? `（含 ${domAw.length} 項 26–27 最新實績）` : ""}</summary>
               <div class="inline-details-body">
-                ${adj ? `<div class="adj-callout"><strong>2026–27 評分核校調升（${adj.old} → ${adj.new}）：</strong>${esc(adj.reason)}</div>` : ""}
+                ${adj ? `<div class="adj-callout"><strong>2026–27 評分覆核上調（${adj.old} → ${adj.new}）：</strong>${esc(adj.reason)}</div>` : ""}
                 <div>${esc(s.eca.six_domains[dom.textKey])}</div>
                 ${domAw.length ? `<ul class="award-feed-list" style="margin-top:8px;">${domAw.map((a) => `<li class="award-feed-item ${adj ? "is-adj-hit" : ""}"><span class="aw-date">${esc(a.date)}</span><span class="aw-text">${esc(a.title)}</span><a class="aw-src-link" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source_type)} ↗</a></li>`).join("")}</ul>` : ""}
               </div>
@@ -1203,7 +1203,7 @@
 
     const el = document.getElementById("eca-recal-chart");
     if (!items.length) {
-      el.innerHTML = `<p class="sub-caption" style="padding:14px 4px;">目前篩選範圍內，所有學校均維持 25–26 官方 PDF 基準評分（無須調升）。</p>`;
+      el.innerHTML = `<p class="sub-caption" style="padding:14px 4px;">目前篩選範圍內，所有學校均維持 25–26 官方報告基準評分（毋須上調）。</p>`;
       return;
     }
 
@@ -1213,8 +1213,8 @@
 
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:440px;height:auto;display:block;">`;
     // Legend
-    svg += `<rect x="${padL}" y="6" width="11" height="9" fill="#94A3B8" /><text x="${padL + 15}" y="14" font-size="10.5" fill="#475569">25–26 PDF 基準</text>`;
-    svg += `<rect x="${padL + 110}" y="6" width="11" height="9" fill="#0D533B" /><text x="${padL + 125}" y="14" font-size="10.5" font-weight="600" fill="#0D533B">26–27 實績核校調升 (+Δ)</text>`;
+    svg += `<rect x="${padL}" y="6" width="11" height="9" fill="#94A3B8" /><text x="${padL + 15}" y="14" font-size="10.5" fill="#475569">25–26 報告基準</text>`;
+    svg += `<rect x="${padL + 110}" y="6" width="11" height="9" fill="#0D533B" /><text x="${padL + 125}" y="14" font-size="10.5" font-weight="600" fill="#0D533B">26–27 實績覆核上調 (+Δ)</text>`;
 
     [10, 20, 30].forEach((v) => {
       const gx = padL + (v / 30) * barMax;
@@ -1269,13 +1269,13 @@
       const bw = Math.max(4, (row.awCount / maxCnt) * barMax);
       const isAct = curDom === row.d.key;
       const col = isAct ? "#0D533B" : "#153154";
-      const tip = `<strong>${esc(row.d.label)}</strong><div>26–27 核實實績：<b>${row.awCount} 項</b>（涵蓋 ${row.schoolHits} 所學校）</div><div>觸發該範疇調升：<b>${row.adjHits} 校</b>｜點擊即時展開並篩選</div>`;
+      const tip = `<strong>${esc(row.d.label)}</strong><div>26–27 核實實績：<b>${row.awCount} 項</b>（涵蓋 ${row.schoolHits} 所學校）</div><div>促成該範疇上調：<b>${row.adjHits} 校</b>｜按此即時展開並篩選</div>`;
       svg += `<g class="svg-row-hover" style="cursor:pointer;" data-pick-aw-domain="${row.d.key}" data-tip="${esc(tip)}">
         <text x="${padL - 8}" y="${y + 21}" text-anchor="end" font-size="11.5" font-weight="${isAct ? "700" : "600"}" fill="${isAct ? "#0D533B" : "#0B1E36"}">${esc(row.d.short)}</text>
         <rect x="${padL}" y="${y + 8}" width="${barMax}" height="18" fill="#EEF2F6" />
         <rect x="${padL}" y="${y + 8}" width="${bw.toFixed(1)}" height="18" fill="${col}" />
         <text x="${(padL + bw + 8).toFixed(1)}" y="${y + 21}" font-size="11" font-weight="700" fill="${col}">${row.awCount} 項</text>
-        <text x="${(padL + bw + 48).toFixed(1)}" y="${y + 21}" font-size="10" fill="${row.adjHits > 0 ? "#0D533B" : "#64748B"}">${row.adjHits > 0 ? `${row.adjHits}校調升` : `${row.schoolHits}校`}</text>
+        <text x="${(padL + bw + 48).toFixed(1)}" y="${y + 21}" font-size="10" fill="${row.adjHits > 0 ? "#0D533B" : "#64748B"}">${row.adjHits > 0 ? `${row.adjHits}校上調` : `${row.schoolHits}校`}</text>
       </g>`;
     });
     svg += "</svg>";
@@ -1286,7 +1286,7 @@
   function renderAwards2627Feed(list) {
     const totalAw = list.reduce((a, s) => a + (s.eca.latest_awards_2627 || []).length, 0);
     const upSchools = list.filter((s) => s.eca.rating_delta > 0).length;
-    document.getElementById("awards2627-acc-badge").textContent = `${totalAw} 項核實實績 · ${upSchools} 校調升`;
+    document.getElementById("awards2627-acc-badge").textContent = `${totalAw} 項核實實績 · ${upSchools} 校上調`;
 
     const q = document.getElementById("aw2627-search").value.trim().toLowerCase();
     const fDom = document.getElementById("aw2627-filter-domain").value;
@@ -1334,7 +1334,7 @@
             </div>
             <div class="compact-row-right">
               ${socials ? `<span class="social-inline">${socials}</span>` : ""}
-              <button type="button" class="btn btn-secondary btn-sm" data-open-dossier="${s.sid}">單校檔案</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-open-dossier="${s.sid}">單校詳情</button>
             </div>
           </div>
           ${adjs.length ? `<div class="adj-callout" style="margin-top:8px;">${adjs.map((a) => `<div><strong>${esc(DOMAIN_MAP[a.domain]?.short || a.domain)} ${a.old}→${a.new}：</strong>${esc(a.reason)}</div>`).join("")}</div>` : ""}
@@ -1383,12 +1383,12 @@
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:700px;height:auto;display:block;">`;
     if (mode !== "yoy") {
       const maxVal = Math.max(...items.map((x) => Math.max(x.a25 || 0, x.b26 || 0)), 1000000);
-      svg += `<rect x="${padL}" y="5" width="11" height="10" fill="#153154"/><text x="${padL + 16}" y="14" font-size="11" font-weight="600" fill="#1E293B">25–26 核實總實支</text>`;
-      svg += `<rect x="${padL + 145}" y="5" width="11" height="10" fill="#9C7B38"/><text x="${padL + 161}" y="14" font-size="11" font-weight="600" fill="#1E293B">26–27 預算總額</text>`;
+      svg += `<rect x="${padL}" y="5" width="11" height="10" fill="#153154"/><text x="${padL + 16}" y="14" font-size="11" font-weight="600" fill="#1E293B">25–26 核實實際開支</text>`;
+      svg += `<rect x="${padL + 145}" y="5" width="11" height="10" fill="#9C7B38"/><text x="${padL + 161}" y="14" font-size="11" font-weight="600" fill="#1E293B">26–27 預算開支</text>`;
       items.forEach((it, i) => {
         const y = padT + i * rowH;
         const yoyStr = it.yoy != null ? `${it.yoy >= 0 ? "+" : ""}${it.yoy.toFixed(1)}%` : "—";
-        const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}</strong><div>25–26 實支：<b>HK$${fmtHKD(it.a25, 2)}</b></div><div>26–27 預算：<b>HK$${fmtHKD(it.b26, 2)}</b></div><div>按年變動：<b>${yoyStr}</b></div>`;
+        const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}</strong><div>25–26 實際開支：<b>HK$${fmtHKD(it.a25, 2)}</b></div><div>26–27 預算開支：<b>HK$${fmtHKD(it.b26, 2)}</b></div><div>按年變幅：<b>${yoyStr}</b></div>`;
         svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">`;
         svg += `<text x="${padL - 8}" y="${y + 19}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)} (${esc(zoneShort(it.s.subzone))})</text>`;
         if (it.a25 != null) {
@@ -1414,7 +1414,7 @@
         const endX = padL + ((clamped - capNeg) / (capPos - capNeg)) * barMax;
         const bx = Math.min(zeroX, endX), bw = Math.max(2, Math.abs(endX - zeroX));
         const col = it.yoy >= 0 ? "#0D533B" : "#7E2231";
-        const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}</strong><div>25–26 實支：<b>HK$${fmtHKD(it.a25, 0)}</b> → 26–27 預算：<b>HK$${fmtHKD(it.b26, 0)}</b></div><div>按年變動：<b>${it.yoy >= 0 ? "+" : ""}${it.yoy.toFixed(1)}%</b></div>`;
+        const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}</strong><div>25–26 實際開支：<b>HK$${fmtHKD(it.a25, 0)}</b> → 26–27 預算：<b>HK$${fmtHKD(it.b26, 0)}</b></div><div>按年變幅：<b>${it.yoy >= 0 ? "+" : ""}${it.yoy.toFixed(1)}%</b></div>`;
         svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
           <text x="${padL - 8}" y="${y + 16}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)}</text>
           <rect x="${bx.toFixed(1)}" y="${y + 5}" width="${bw.toFixed(1)}" height="13" fill="${col}" />
@@ -1458,7 +1458,7 @@
       const wN = (it.pNl / 100) * barMax;
       const wO = (it.pOth / 100) * barMax;
       const f = it.s.finance;
-      const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}（25–26 總實支 ${fmtWan(f.actual_2526_total)}）</strong><div>本地 1.1：<b>${fmtWan(f.actual_2526_local || 0)}</b> (${it.pLoc.toFixed(1)}%)</div><div>境外＋舊姊妹：<b>${fmtWan(f.actual_2526_nonlocal_combined || 0)}</b> (${it.pNl.toFixed(1)}%)</div>${f.actual_2526_other_ledger > 0 ? `<div>設備/總帳差額：<b>${fmtWan(f.actual_2526_other_ledger)}</b> (${it.pOth.toFixed(1)}%)</div>` : ""}`;
+      const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}（25–26 實際開支 ${fmtWan(f.actual_2526_total)}）</strong><div>本地 1.1：<b>${fmtWan(f.actual_2526_local || 0)}</b> (${it.pLoc.toFixed(1)}%)</div><div>境外＋舊姊妹：<b>${fmtWan(f.actual_2526_nonlocal_combined || 0)}</b> (${it.pNl.toFixed(1)}%)</div>${f.actual_2526_other_ledger > 0 ? `<div>設備/總帳差額：<b>${fmtWan(f.actual_2526_other_ledger)}</b> (${it.pOth.toFixed(1)}%)</div>` : ""}`;
       svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${it.s.sid}" data-tip="${esc(tip)}">
         <text x="${padL - 7}" y="${y + 15}" text-anchor="end" font-size="11" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)}</text>
         <rect x="${padL}" y="${y + 4}" width="${wL.toFixed(1)}" height="13" fill="#153154" />
@@ -1628,7 +1628,7 @@
               <div class="kv-grid">
                 <div class="kv-box">
                   <h5>已具名姊妹學校</h5>
-                  ${ex.sister_schools.length ? `<ul class="compact-list">${ex.sister_schools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>官網公開文件未具名列出。</p>"}
+                  ${ex.sister_schools.length ? `<ul class="compact-list">${ex.sister_schools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>校網公開文件未具名列出。</p>"}
                 </div>
                 <div class="kv-box">
                   <h5>25–26 實錄 ＆ 26–27 規劃</h5>
@@ -1697,7 +1697,7 @@
           </div>
           <div class="profile-card-body">
             <div class="profile-kpi-row">
-              <div class="p-kpi"><span>學業總分</span><strong>${ac.score_total != null ? ac.score_total + "/100" : "從缺"}</strong></div>
+              <div class="p-kpi"><span>學業總分</span><strong>${ac.score_total != null ? ac.score_total + "/100" : "欠奉"}</strong></div>
               <div class="p-kpi"><span>課外六域</span><strong>${s.eca.domain_total}/30${deltaBadge(s.eca.rating_delta)}</strong></div>
               <div class="p-kpi"><span>26-27 預算</span><strong>${fmtWan(s.finance.budget_2627_total)}</strong></div>
             </div>
@@ -1708,8 +1708,8 @@
           </div>
           <div class="profile-card-footer">
             <label class="compare-check"><input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} />並排比較</label>
-            <span class="audit-pill ${cc === 4 ? "is-ok" : ""}" title="4 項核心公開文件完備度（DSE／25-26實支／26-27預算／ESLASG）">公開 ${cc}/4</span>
-            <button type="button" class="btn btn-primary btn-sm" data-open-dossier="${s.sid}">圖表檔案</button>
+            <span class="audit-pill ${cc === 4 ? "is-ok" : ""}" title="4 項核心公開文件完整度（文憑試／25-26實際開支／26-27預算／ESLASG）">公開 ${cc}/4</span>
+            <button type="button" class="btn btn-primary btn-sm" data-open-dossier="${s.sid}">圖表詳情</button>
           </div>
         </article>`;
       })
@@ -1777,8 +1777,8 @@
       .join("");
     const radarSeries = s.eca.rating_delta > 0
       ? [
-          { label: "25–26 PDF 基準", ratings: s.eca.domain_ratings_base, color: "#94A3B8", fillOpacity: 0.08, dashed: true, noDots: true },
-          { label: "26–27 核校修訂", ratings: r, color: "#0D533B", fillOpacity: 0.24 },
+          { label: "25–26 報告基準", ratings: s.eca.domain_ratings_base, color: "#94A3B8", fillOpacity: 0.08, dashed: true, noDots: true },
+          { label: "26–27 覆核修訂", ratings: r, color: "#0D533B", fillOpacity: 0.24 },
         ]
       : [{ label: s.name, ratings: r, color: "#153154", fillOpacity: 0.24 }];
 
@@ -1795,9 +1795,9 @@
             ${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}
           </div>
           <div class="audit-dots">
-            <span style="font-size:11px;font-weight:700;color:#64748B;">核校透明度：</span>
-            <span class="audit-pill ${comp.dse26 ? "is-ok" : ""}">2026 DSE ${comp.dse26 ? "✓" : "缺"}</span>
-            <span class="audit-pill ${comp.lwl2526 ? "is-ok" : ""}">25-26 實支 ${comp.lwl2526 ? "✓" : "缺"}</span>
+            <span style="font-size:11px;font-weight:700;color:#64748B;">核實透明度：</span>
+            <span class="audit-pill ${comp.dse26 ? "is-ok" : ""}">2026 文憑試 ${comp.dse26 ? "✓" : "缺"}</span>
+            <span class="audit-pill ${comp.lwl2526 ? "is-ok" : ""}">25-26 實際開支 ${comp.lwl2526 ? "✓" : "缺"}</span>
             <span class="audit-pill ${comp.lwl2627 ? "is-ok" : ""}">26-27 預算 ${comp.lwl2627 ? "✓" : "缺"}</span>
             <span class="audit-pill ${comp.eslasg2627 ? "is-ok" : ""}">ESLASG ${comp.eslasg2627 ? "✓" : "缺"}</span>
             <span class="audit-pill is-ok">${schoolPdfs.length} 份 PDF</span>
@@ -1810,10 +1810,10 @@
       </div>
 
       <div class="dossier-kpi-4">
-        <div class="d-stat"><span>2026 學業綜合評分</span><strong>${ac.score_total != null ? ac.score_total + " / 100" : "資料從缺"}</strong></div>
+        <div class="d-stat"><span>2026 學業綜合評分</span><strong>${ac.score_total != null ? ac.score_total + " / 100" : "資料欠奉"}</strong></div>
         <div class="d-stat"><span>課外活動六域總分${s.eca.rating_delta > 0 ? `（原 ${s.eca.domain_total_base}）` : ""}</span><strong>${s.eca.domain_total} / 30${deltaBadge(s.eca.rating_delta)}</strong></div>
-        <div class="d-stat"><span>25–26 實支 ／ 26–27 預算</span><strong>${fmtWan(f.actual_2526_total)} ／ ${fmtWan(f.budget_2627_total)}</strong></div>
-        <div class="d-stat"><span>姊妹校 ／ ESLASG</span><strong>${ex.sister_count} 所 ／ ${fmtWan(f.eslasg_2627_num)}</strong></div>
+        <div class="d-stat"><span>25–26 實際開支 ／ 26–27 預算</span><strong>${fmtWan(f.actual_2526_total)} ／ ${fmtWan(f.budget_2627_total)}</strong></div>
+        <div class="d-stat"><span>姊妹學校 ／ ESLASG</span><strong>${ex.sister_count} 所 ／ ${fmtWan(f.eslasg_2627_num)}</strong></div>
       </div>
 
       <div class="dossier-charts-row">
@@ -1833,7 +1833,7 @@
 
       <!-- On-demand collapsible narrative drawers (ALL closed by default) -->
       <details class="accordion-panel">
-        <summary><span class="acc-title">展開：2026–2027 官網／社媒最新獎項實錄（${awards26.length} 項）${s.eca.rating_delta > 0 ? `與評分調升 (+${s.eca.rating_delta})` : ""}</span><span class="acc-badge">${s.eca.rating_delta > 0 ? `評分 +${s.eca.rating_delta} · ${awards26.length} 項實績` : `${awards26.length} 項實績`}</span></summary>
+        <summary><span class="acc-title">展開：2026–2027 校網／社交媒體最新獎項實錄（${awards26.length} 項）${s.eca.rating_delta > 0 ? `與評分上調 (+${s.eca.rating_delta})` : ""}</span><span class="acc-badge">${s.eca.rating_delta > 0 ? `評分 +${s.eca.rating_delta} · ${awards26.length} 項實績` : `${awards26.length} 項實績`}</span></summary>
         <div class="acc-body">
           ${adjs.length ? `<div class="adj-callout">${adjs.map((a) => `<div><strong>${esc(DOMAIN_MAP[a.domain]?.short || a.domain)} ${a.old}→${a.new}：</strong>${esc(a.reason)}</div>`).join("")}</div>` : `<p class="sub-caption" style="margin:0 0 8px;">2026–2027 最新實績印證既有 25–26 PDF 評級，維持原分。</p>`}
           <ul class="award-feed-list">
@@ -1861,7 +1861,7 @@
       </details>
 
       <details class="accordion-panel">
-        <summary><span class="acc-title">展開：近三年（2024–2026）文憑試表現詳表、2026 指標與官網／年報原文</span><span class="acc-badge">三年公開 ${ac.numeric_years_count || 0}/3 屆 · ${esc(ac.verbatim.pub_class)}</span></summary>
+        <summary><span class="acc-title">展開：近三年（2024–2026）文憑試表現詳表、2026 指標與校網／年報原文</span><span class="acc-badge">三年公開 ${ac.numeric_years_count || 0}/3 屆 · ${esc(ac.verbatim.pub_class)}</span></summary>
         <div class="acc-body">
           ${ac.trend_summary ? `<div class="dse3-trend-callout"><strong>近三年走勢摘要（2024–2026）：</strong>${esc(ac.trend_summary)}</div>` : ""}
           <div class="table-wrap" style="margin-bottom:12px;">
@@ -1904,14 +1904,14 @@
             <div class="kv-box"><h5>須留意與數據來源</h5><p>${esc(ac.metrics.caveats)}<br/><span class="sub-caption">${esc(ac.metrics.sources)}</span></p></div>
           </div>
           <div style="font-size:12px;color:#475569;">${ac.verbatim.pub_urls.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">官方來源連結 ${i + 1} ↗</a>`).join(" · ")}</div>
-          <div class="verbatim-label">一、官網公開網頁逐字原文摘錄：</div>
-          <div class="verbatim-box">${esc(ac.verbatim.web_verbatim || "（官網未公布相關文字）")}</div>
+          <div class="verbatim-label">一、學校網頁逐字原文摘錄：</div>
+          <div class="verbatim-box">${esc(ac.verbatim.web_verbatim || "（校網未有公布相關文字）")}</div>
           ${hasAsrSupp ? `<div class="verbatim-label">二、2025–2026 學校周年報告 PDF 內載原文補充：</div><div class="verbatim-box is-asr">${esc(ac.verbatim.asr_supplement)}</div>` : ""}
         </div>
       </details>
 
       <details class="accordion-panel">
-        <summary><span class="acc-title">展開：25–27 全套津貼明細（LWLSSG / MVPA60 / ESLASG / SBG）與策略轉向</span><span class="acc-badge">財務核帳</span></summary>
+        <summary><span class="acc-title">展開：25–27 全套津貼明細（LWLSSG / MVPA60 / ESLASG / SBG）與策略轉向</span><span class="acc-badge">財務核數</span></summary>
         <div class="acc-body">
           <div class="kv-grid">
             <div class="kv-box"><h5>25–26 LWLSSG：HK$${fmtHKD(f.actual_2526_total, 2)}</h5><p>${esc(f.actual_2526_note)}</p></div>
@@ -1933,11 +1933,11 @@
       </details>
 
       <details class="accordion-panel" style="margin-bottom:0;">
-        <summary><span class="acc-title">展開：該校已驗證官方 PDF 檔案清單（${schoolPdfs.length} 份）</span><span class="acc-badge">文獻審計</span></summary>
+        <summary><span class="acc-title">展開：該校已驗證官方 PDF 文件清單（${schoolPdfs.length} 份）</span><span class="acc-badge">文件審核</span></summary>
         <div class="acc-body">
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>文獻集</th><th>類別</th><th>檔名</th><th class="col-right">頁數</th><th class="col-right">KB</th></tr></thead>
+              <thead><tr><th>文件分類</th><th>類別</th><th>檔案名稱</th><th class="col-right">頁數</th><th class="col-right">KB</th></tr></thead>
               <tbody>${schoolPdfs.map((p) => `<tr><td>${esc(p.pack)}</td><td>${esc(p.category)}</td><td>${esc(p.filename)}</td><td class="col-right">${p.pages}</td><td class="col-right">${p.size_kb}</td></tr>`).join("")}</tbody>
             </table>
           </div>
@@ -2016,7 +2016,7 @@
     const optHtml = (selId, allowEmpty) => {
       let h = allowEmpty ? `<option value="">（不選取第三校）</option>` : "";
       ALL_SCHOOLS.forEach((s) => {
-        h += `<option value="${s.sid}" ${s.sid === selId ? "selected" : ""}>${esc(s.sid)} ${esc(s.short_name)} · ${esc(zoneShort(s.subzone))} (${s.academic.score_total ?? "從缺"}分)</option>`;
+        h += `<option value="${s.sid}" ${s.sid === selId ? "selected" : ""}>${esc(s.sid)} ${esc(s.short_name)} · ${esc(zoneShort(s.subzone))} (${s.academic.score_total ?? "欠奉"}分)</option>`;
       });
       return h;
     };
@@ -2032,15 +2032,15 @@
 
     const rows = [
       ["社區／類別／教學語言", (s) => ({ html: `${esc(s.subzone)}｜${esc(s.funding_type)}｜${esc(s.moi)}`, best: false })],
-      ["2026 學業總分與排名", (s) => ({ html: `<strong>${s.academic.score_total ?? "從缺"}/100</strong>（${esc(fmtRank(s.academic))} · ${esc(s.academic.tier)}）`, best: bestAcad != null && s.academic.score_total === bestAcad })],
-      ["332A2 門檻 ／ 學士率", (s) => ({ html: `${esc(s.academic.kpi_num.dse_332a2_lbl)} ／ ${esc(s.academic.kpi_num.degree_lbl)}`, best: false })],
+      ["2026 學業總分與排名", (s) => ({ html: `<strong>${s.academic.score_total ?? "欠奉"}/100</strong>（${esc(fmtRank(s.academic))} · ${esc(s.academic.tier)}）`, best: bestAcad != null && s.academic.score_total === bestAcad })],
+      ["332A2 門檻 ／ 大學學士比率", (s) => ({ html: `${esc(s.academic.kpi_num.dse_332a2_lbl)} ／ ${esc(s.academic.kpi_num.degree_lbl)}`, best: false })],
       ["課外活動六域總分", (s) => ({ html: `<strong>${s.eca.domain_total} / 30</strong>${deltaBadge(s.eca.rating_delta)}`, best: bestEca != null && s.eca.domain_total === bestEca })],
       ...DOMAINS.map((d) => {
         const bDom = bestNum((s) => s.eca.domain_ratings[d.key]);
         return [d.short, (s) => ({ html: ratingChipAdj(s.eca.domain_ratings[d.key], adjMapOf(s)[d.key]), best: bDom != null && s.eca.domain_ratings[d.key] === bDom && list.some((x) => x.eca.domain_ratings[d.key] < bDom) })];
       }),
       ["核心特色標籤", (s) => ({ html: `<div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>`, best: false })],
-      ["25–26 實支 ／ 26–27 預算", (s) => ({ html: `${fmtWan(s.finance.actual_2526_total)} ／ <strong>${fmtWan(s.finance.budget_2627_total)}</strong>`, best: bestB26 != null && s.finance.budget_2627_total === bestB26 })],
+      ["25–26 實際開支 ／ 26–27 預算", (s) => ({ html: `${fmtWan(s.finance.actual_2526_total)} ／ <strong>${fmtWan(s.finance.budget_2627_total)}</strong>`, best: bestB26 != null && s.finance.budget_2627_total === bestB26 })],
       ["26–27 ESLASG ／ 姊妹校", (s) => ({ html: `${fmtWan(s.finance.eslasg_2627_num)} ／ ${s.exchanges.sister_count} 所`, best: bestSis != null && s.exchanges.sister_count === bestSis && bestSis > 0 })],
     ];
 
@@ -2122,7 +2122,7 @@
           <span class="qj-name">${esc(s.sid)} ${esc(s.name)}</span>
           <span class="qj-meta">${esc(s.subzone)}｜${esc(fundGrp(s.funding_type))}｜${esc(s.tags.slice(0, 2).join(" · "))}</span>
         </div>
-        <span class="qj-scores">${s.academic.score_total ?? "從缺"}分 · 課${s.eca.domain_total}</span>
+        <span class="qj-scores">${s.academic.score_total ?? "欠奉"}分 · 課${s.eca.domain_total}</span>
       </button>`)
       .join("");
     menu.classList.remove("hidden");
