@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <!-- Authoritative Institutional Masthead -->
@@ -17,7 +17,7 @@
       <div class="masthead-left">
         <div class="eyebrow">TSEUNG KWAN O &amp; SAI KUNG SECONDARY SCHOOLS · EMPIRICAL VISUAL BRIEFING (2025–2027)</div>
         <h1 class="site-title">將軍澳及西貢區中學 2025–2027 實證分析平台</h1>
-        <p class="site-subtitle">將軍澳核心 24 校（寶琳 9·調景嶺 6·市中心 5·坑口 4）＋西貢 2 校｜18 幅互動圖表整合近三年文憑試（2024–2026）、境外交流及 2026–27 課外實績，文字按需要展開</p>
+        <p class="site-subtitle">將軍澳核心 24 校（寶琳 9·調景嶺 6·市中心 5·坑口 4）＋西貢 2 校｜v2.0 三年加權評分模型（透明度獨立分級）· 19 幅互動圖表與自訂權重配對</p>
       </div>
       <div class="masthead-right">
         <div class="meta-strip">
@@ -108,8 +108,8 @@
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">圖二、學業綜合實力（100）× 課外活動六域（30）雙維分佈圖</h2>
-            <p class="section-desc">游標移至圓點可檢視簡明指標，點按圓點即時開啟該校詳情；切換上方「區域範圍」可聚焦將軍澳任一社區。</p>
+            <h2 class="section-title">圖二、學業綜合實力（100）× 課外活動六域（60）雙維分佈圖</h2>
+            <p class="section-desc">橫軸為 v2.0 純學術三年加權總分（已抽離透明度）；縱軸為六域 0–10 分制總分（滿分 60）；游標移至圓點檢視指標，點按即開單校詳情。</p>
           </div>
           <div class="legend-inline">
             <span class="legend-item"><i class="dot dot-gov"></i>官立</span>
@@ -121,7 +121,7 @@
           <div class="scatter-stage">
             <div id="scatter-chart-container"></div>
             <div id="scatter-tooltip" class="chart-tooltip hidden"></div>
-            <div class="chart-footnote">註：張沛松（寶琳，26–27 修訂課外 26/30）及鄭植之（西貢竹角，26–27 修訂課外 28/30）因 2026 文憑試數據未見公開而未列橫軸；按右側索引即可查閱。</div>
+            <div class="chart-footnote">註：張沛松（寶琳，課外 48.5/60）及鄭植之（西貢竹角，課外 51.5/60）因 2026 文憑試數據欠奉而未列橫軸；按右側索引即可查閱。</div>
           </div>
           <aside class="quadrant-sidebar" id="overview-quadrant-list"></aside>
         </div>
@@ -155,8 +155,8 @@
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">圖五、五維學業分數結構組成圖（滿分 100）</h2>
-            <p class="section-desc">移至項目上可檢視五維分項（入學門檻 30＋拔尖成果 25＋學科厚度 25＋多元課程 10＋透明走勢 10），點按橫條開啟單校詳情。</p>
+            <h2 class="section-title">圖五、v2.0 純學術五維分數組成圖（滿分 100 · 透明度獨立分級）</h2>
+            <p class="section-desc">移至項目上檢視五維分項（入學升學 35＋拔尖成果 25＋學科厚度 25＋多元增值 10＋三年走勢 5）及獨立可信度 A/B/C，點按開啟詳情。</p>
           </div>
         </div>
         <div id="acad-stack-chart" class="chart-scroll-x"></div>
@@ -190,7 +190,7 @@
             <button type="button" class="pill-btn" data-metric="degree">大學學士比率 (%)</button>
             <button type="button" class="pill-btn" data-metric="222a2">副學位 222A2 (%)</button>
             <button type="button" class="pill-btn" data-metric="subj_above_hk">合格率勝全港科數 (科)</button>
-            <button type="button" class="pill-btn" data-metric="total">2026 學業總分 (100)</button>
+            <button type="button" class="pill-btn" data-metric="total">三年加權學業總分 (100)</button>
           </div>
         </div>
         <div id="dse-metric-chart" class="chart-scroll-x"></div>
@@ -262,7 +262,7 @@
                 <th class="col-center" style="width:52px;">學業排名</th>
                 <th style="min-width:138px;">學校名稱·社區·語文</th>
                 <th class="col-center" style="width:74px;">類別·層級</th>
-                <th style="width:90px;">2026 學業總分</th>
+                <th style="width:104px;">v2.0 學業總分<span style="display:block;font-weight:400;font-size:10px;opacity:0.82;">附可信度 ±誤差</span></th>
                 <th style="min-width:146px;">近三年 332A2<span style="display:block;font-weight:400;font-size:10px;opacity:0.82;">24 → 25 → 26</span></th>
                 <th style="min-width:146px;">近三年學士比率<span style="display:block;font-weight:400;font-size:10px;opacity:0.82;">24 → 25 → 26</span></th>
                 <th style="min-width:165px;">近三年學術及拔尖焦點</th>
@@ -306,8 +306,8 @@
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">圖七、六大課外活動範疇表現分佈與評級一覽表（已融入 2026–27 最新實績修訂）</h2>
-            <p class="section-desc">帶「↑」標記者為經 2026–27 校網及學界實績覆核上調之範疇（移至項目上可檢視上調理據）；按下方範疇可展開詳細實證。</p>
+            <h2 class="section-title">圖七、六大課外活動表現分佈與 0–10 分細分評級（滿分 60 · 附全校普及受惠度）</h2>
+            <p class="section-desc">採用每域 0–10 分細分制以打破舊 1–5 分天花板；帶「↑」為 26–27 校網實績暫定亮點加分（上限 +0.5/域 · +1.5/校），並獨立列出全校普及受惠度。</p>
           </div>
         </div>
         <div id="eca-summary-chart" style="margin-bottom:16px;"></div>
@@ -334,8 +334,8 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2 class="section-title">圖八A、2026–2027 最新實績課外評分上調對照圖</h2>
-              <p class="section-desc">灰底為 25–26 官方報告基準分，翠綠段為 26–27 校網／學界／傳媒實績覆核加分；移至項目上可查閱理據，點按即開單校詳情。</p>
+              <h2 class="section-title">圖八A、2026–2027 實績暫定亮點加分對照圖（上限 +0.5/域 · +1.5/校）</h2>
+              <p class="section-desc">灰底為 25–26 報告基準分（滿分 60），翠綠段為 26–27 最新實績暫定加分（防宣傳偏差，待翌年年報正式結算）；移至項目上可查閱理據。</p>
             </div>
           </div>
           <div id="eca-recal-chart" class="chart-scroll-x"></div>
@@ -551,6 +551,33 @@
 
     <!-- ==================== TAB 6: GUIDE, PROFILES & AUDIT ==================== -->
     <section id="panel-guide" class="tab-panel">
+      <!-- NEW Interactive Custom-Weight School Matcher -->
+      <div class="panel-card" id="custom-weight-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">圖十五、家長自訂權重選校計算器（即時重排全區匹配度）</h2>
+            <p class="section-desc">按子女興趣與升學目標拖動 8 項權重滑桿（0–10），或一鍵套用預設方案，即時以加權公式重算全區學校匹配排行。</p>
+          </div>
+          <div class="pill-switch pill-switch-sm" id="cw-preset-pills">
+            <button type="button" class="pill-btn active" data-cw-preset="balanced">全面均衡</button>
+            <button type="button" class="pill-btn" data-cw-preset="academic">學術升學優先</button>
+            <button type="button" class="pill-btn" data-cw-preset="steam">STEAM 創科優先</button>
+            <button type="button" class="pill-btn" data-cw-preset="arts_sports">體藝全人優先</button>
+            <button type="button" class="pill-btn" data-cw-preset="global">境外交流優先</button>
+          </div>
+        </div>
+        <div class="cw-layout">
+          <div class="cw-sliders" id="cw-sliders"></div>
+          <div class="cw-results">
+            <div class="cw-results-head">
+              <span>實時匹配度前 10 位（點按校名開啟詳情）</span>
+              <span class="sub-caption" id="cw-weight-note" style="display:inline;"></span>
+            </div>
+            <div id="cw-chart-container"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="panel-card">
         <div class="panel-header">
           <div>
@@ -585,7 +612,7 @@
       <!-- Collapsible Methodology & Errata -->
       <details class="accordion-panel">
         <summary>
-          <span class="acc-title">展開研究方法、近三年全港基準、26–27 評分修訂與計算準則說明（15 項）</span>
+          <span class="acc-title">展開研究方法、v2.0 評分公式、近三年全港基準與計算準則說明（16 項）</span>
           <span class="acc-badge">方法學與核數透明度</span>
         </summary>
         <div class="acc-body">
@@ -687,7 +714,7 @@
     </div>
   </footer>
 
-  <script src="data/portal_data.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="data/portal_data.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
