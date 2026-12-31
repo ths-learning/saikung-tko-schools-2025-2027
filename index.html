@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>將軍澳及西貢區中學 2025–2027 實證圖表分析系統</title>
-  <meta name="description" content="將軍澳核心 24 校（寶琳·坑口·市中心·調景嶺）及西貢 2 校 2026 DSE 升學表現、全方位學習財政及六大課外活動範疇視覺化實證研究平台。" />
+  <meta name="description" content="將軍澳核心 24 校（寶琳·坑口·市中心·調景嶺）及西貢 2 校 2024–2026 近三年文憑試升學表現、全方位學習財政及六大課外活動範疇視覺化實證研究平台。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <!-- Authoritative Institutional Masthead -->
@@ -17,14 +17,14 @@
       <div class="masthead-left">
         <div class="eyebrow">TSEUNG KWAN O &amp; SAI KUNG SECONDARY SCHOOLS · EMPIRICAL VISUAL BRIEFING (2025–2027)</div>
         <h1 class="site-title">將軍澳及西貢區中學 2025–2027 實證分析儀表板</h1>
-        <p class="site-subtitle">將軍澳核心 24 校（寶琳 9·調景嶺 6·市中心 5·坑口 4）＋西貢 2 校｜14 幅互動圖表整合 2026–27 官網及社媒最新實績，文字按需展開</p>
+        <p class="site-subtitle">將軍澳核心 24 校（寶琳 9·調景嶺 6·市中心 5·坑口 4）＋西貢 2 校｜16 幅互動圖表整合近三年文憑試（2024–2026）與 2026–27 課外實績，文字按需展開</p>
       </div>
       <div class="masthead-right">
         <div class="meta-strip">
           <span><strong>26</strong> 所中學</span>
-          <span><strong>188</strong> 份 PDF</span>
+          <span><strong>2024–26</strong> 三屆 DSE</span>
+          <span><strong>188+37</strong> 份官方 PDF</span>
           <span><strong>156</strong> 項 26–27 實績</span>
-          <span>基準 <strong>2026-12-31</strong></span>
         </div>
         <div class="masthead-actions">
           <button type="button" class="btn btn-outline-light" id="btn-open-compare">
@@ -42,7 +42,7 @@
     <nav class="primary-nav" aria-label="主要圖表分頁">
       <div class="container nav-inner">
         <button type="button" class="nav-tab active" data-tab="overview">一、全局圖表總覽</button>
-        <button type="button" class="nav-tab" data-tab="academic">二、2026 DSE 圖譜</button>
+        <button type="button" class="nav-tab" data-tab="academic">二、近三年文憑試表現</button>
         <button type="button" class="nav-tab" data-tab="eca">三、六大課外熱力圖</button>
         <button type="button" class="nav-tab" data-tab="finance">四、津貼財政圖譜</button>
         <button type="button" class="nav-tab" data-tab="exchanges">五、姊妹校與交流</button>
@@ -177,35 +177,63 @@
       </details>
     </section>
 
-    <!-- ==================== TAB 2: ACADEMIC & DSE ==================== -->
+    <!-- ==================== TAB 2: 3-YEAR DSE & ACADEMIC ==================== -->
     <section id="panel-academic" class="tab-panel">
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">圖六、2026 公開試核心量化指標對比圖（附全港日校基準線）</h2>
-            <p class="section-desc">僅繪製官方明文公布數值之學校，不作無根據推估；紅色虛線標示 2026 全港日校基準線，懸停顯示口徑明細。</p>
+            <h2 class="section-title">圖六A、近三年（2024–2026）文憑試核心指標分校對比圖（附全港日校基準）</h2>
+            <p class="section-desc">彙整各校 2023–24、2024–25、2025–26 三份周年報告及校網公開數據；僅繪製官方明文公布數值，未公布年份嚴格留空不推估，懸停檢視三年明細。</p>
           </div>
           <div class="pill-switch" id="dse-metric-pills">
-            <button type="button" class="pill-btn active" data-metric="total">綜合總分 (100)</button>
-            <button type="button" class="pill-btn" data-metric="332a2">大學門檻 332A2 (%)</button>
+            <button type="button" class="pill-btn active" data-metric="332a2">大學門檻 332A2 (%)</button>
             <button type="button" class="pill-btn" data-metric="degree">大學學士率 (%)</button>
             <button type="button" class="pill-btn" data-metric="222a2">副學位 222A2 (%)</button>
+            <button type="button" class="pill-btn" data-metric="total">2026 學業總分 (100)</button>
           </div>
         </div>
         <div id="dse-metric-chart" class="chart-scroll-x"></div>
       </div>
 
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖六B、近三年 HKDSE 指標走勢折線圖（2024→2026）</h2>
+              <p class="section-desc">僅繪製具 ≥2 屆官方精確百分比之學校，紅虛線為考評局全港日校基準；懸停看各屆口徑。</p>
+            </div>
+            <div class="pill-switch pill-switch-sm" id="dse-trend-pills">
+              <button type="button" class="pill-btn active" data-trend="332a2">332A2</button>
+              <button type="button" class="pill-btn" data-trend="degree">學士率</button>
+              <button type="button" class="pill-btn" data-trend="222a2">222A2</button>
+            </div>
+          </div>
+          <div id="dse-trend-chart"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖六C、直資雙軌 IBDP 三年均分與頂尖摘星突破</h2>
+              <p class="section-desc">對照真道、優才、啓思 IBDP 均分及全球平均線（30.32→30.80），附 DSE 頂尖摘星三年躍升校。</p>
+            </div>
+          </div>
+          <div id="dse-ib-chart"></div>
+          <div id="dse-star-strip" class="ib-highlight-strip"></div>
+        </div>
+      </div>
+
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">2026 綜合實力精簡檢索表</h2>
-            <p class="section-desc">僅列關鍵數字與視覺標籤，點擊任何學校即可開啟詳盡檔案、官網原文與 25–26 年報 PDF 原文摘錄。</p>
+            <h2 class="section-title">近三年文憑試及學術表現精簡檢索表（2024–2026）</h2>
+            <p class="section-desc">聚焦全區 26 校 2024–2026 公開試量化走勢、大學學士升學率與純學術拔尖焦點；點擊任一學校檢視三年詳表、官網原文與年報摘錄。</p>
           </div>
           <div class="result-counter" id="acad-count-label"></div>
         </div>
 
         <div class="filter-bar">
-          <input type="search" id="acad-search" class="form-input" placeholder="快搜校名、醫科、狀元、IB、DSE 關鍵字…" />
+          <input type="search" id="acad-search" class="form-input" placeholder="快搜校名、332A2、IB、狀元、醫科、拔尖科目或升學關鍵字…" />
           <select id="acad-filter-tier" class="form-select">
             <option value="all">全部梯隊（第一至第五＋未評級）</option>
             <option value="第一梯隊">第一梯隊</option>
@@ -216,10 +244,12 @@
             <option value="未評級">未評級（資料從缺）</option>
           </select>
           <select id="acad-sort" class="form-select">
-            <option value="rank">按實證綜合排名</option>
-            <option value="score_desc">按學業總分（高至低）</option>
-            <option value="eca_desc">按課外六域總分</option>
-            <option value="sid">按學校編號</option>
+            <option value="rank">按實證學業排名</option>
+            <option value="score_desc">按 2026 學業總分（高至低）</option>
+            <option value="dse332_desc">按最新 332A2 達標率</option>
+            <option value="deg_desc">按最新大學學士率</option>
+            <option value="yrs_desc">按三年量化公開度</option>
+            <option value="sid">按學校編號（01–26）</option>
           </select>
         </div>
 
@@ -227,15 +257,15 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th class="col-center" style="width:38px;">比較</th>
-                <th class="col-center" style="width:52px;">排名</th>
-                <th style="min-width:155px;">學校名稱·社區</th>
-                <th class="col-center" style="width:82px;">類別·梯隊</th>
-                <th style="width:106px;">綜合總分 (100)</th>
-                <th style="min-width:108px;">332A2 門檻</th>
-                <th style="min-width:112px;">大學學士率</th>
-                <th style="min-width:175px;">核心特色標籤</th>
-                <th class="col-center" style="width:62px;">課外總分</th>
+                <th class="col-center" style="width:34px;">比較</th>
+                <th class="col-center" style="width:52px;">學業排名</th>
+                <th style="min-width:138px;">學校名稱·社區·語文</th>
+                <th class="col-center" style="width:74px;">類別·梯隊</th>
+                <th style="width:90px;">2026 學業總分</th>
+                <th style="min-width:146px;">近三年 332A2<span style="display:block;font-weight:400;font-size:10px;opacity:0.82;">24 → 25 → 26</span></th>
+                <th style="min-width:146px;">近三年學士率<span style="display:block;font-weight:400;font-size:10px;opacity:0.82;">24 → 25 → 26</span></th>
+                <th style="min-width:165px;">近三年學術及拔尖焦點</th>
+                <th class="col-center" style="width:58px;">三年公開</th>
               </tr>
             </thead>
             <tbody id="acad-table-body"></tbody>
@@ -513,7 +543,7 @@
       <!-- Collapsible Methodology & Errata -->
       <details class="accordion-panel">
         <summary>
-          <span class="acc-title">展開研究方法、2026 全港日校基準線、26–27 評分修訂與口徑勘誤（13 項）</span>
+          <span class="acc-title">展開研究方法、近三年全港基準、26–27 評分修訂與口徑勘誤（14 項）</span>
           <span class="acc-badge">方法學與核帳透明度</span>
         </summary>
         <div class="acc-body">
@@ -609,13 +639,13 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>將軍澳及西貢區中學 2025–2027 實證分析儀表板</strong> · 全區 26 校（寶琳 9·調景嶺 6·市中心 5·坑口 4·西貢 2）· 188 份官方 PDF ＋ 156 項 26–27 官網／社媒實績核實（基準日：2026-12-31）
+        <strong>將軍澳及西貢區中學 2025–2027 實證分析儀表板</strong> · 全區 26 校（寶琳 9·調景嶺 6·市中心 5·坑口 4·西貢 2）· 188+37 份官方 PDF（含 2023–26 三屆年報）＋ 156 項 26–27 官網／社媒實績核實（基準日：2026-12-31）
       </div>
       <div class="footer-right">教育局不設官方排名；所有數據源自各校公開網頁及官方報告，僅供研究參考。</div>
     </div>
   </footer>
 
-  <script src="data/portal_data.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="data/portal_data.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
