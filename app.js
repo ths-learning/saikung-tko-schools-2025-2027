@@ -1,19 +1,16 @@
 /* ==========================================================================
-   Sai Kung & Tseung Kwan O Secondary Schools 2025-2027 Empirical Portal
-   Pure vanilla ES6 + Pure SVG charts (zero external JS dependencies)
+   Tseung Kwan O & Sai Kung Secondary Schools 2025-2027 Visual Analytics (v2)
+   Chart-First · Progressive Disclosure · 11 Pure-SVG Institutional Charts
    ========================================================================== */
 
 (function () {
   "use strict";
 
   const DATA = window.PORTAL_DATA;
-  if (!DATA || !DATA.schools) {
-    document.body.innerHTML = "<p style='padding:24px;color:#7E2231;'>無法載入研究資料（portal_data.js）。</p>";
-    return;
-  }
+  if (!DATA || !DATA.schools) return;
 
-  const SCHOOLS = DATA.schools;
-  const SCHOOL_MAP = Object.fromEntries(SCHOOLS.map((s) => [s.sid, s]));
+  const ALL_SCHOOLS = DATA.schools;
+  const SCHOOL_MAP = Object.fromEntries(ALL_SCHOOLS.map((s) => [s.sid, s]));
 
   const DOMAINS = [
     { key: "sports", textKey: "sports_mvpa60", short: "體育健康", label: "體育與健康校園" },
@@ -24,139 +21,70 @@
     { key: "exchanges", textKey: "exchanges_global", short: "境外交流", label: "姊妹學校與境外交流" },
   ];
 
-  const SHORT_NAMES = {
-    "01": "將軍澳官立", "02": "迦密主恩", "03": "宣基", "04": "景嶺", "05": "慕德",
-    "06": "王華湘", "07": "呂潤財", "08": "鄭裕彤", "09": "甲子何玉清", "10": "鄧英喜",
-    "11": "寶覺", "12": "佛教正覺", "13": "圓玄三中", "14": "馬陳端喜", "15": "張沛松",
-    "16": "靚次伯", "17": "鳴遠", "18": "鄭植之", "19": "西貢崇真", "20": "羅氏基金",
-    "21": "真道", "22": "播道", "23": "優才", "24": "啓思", "25": "香島", "26": "萬鈞匯知",
-  };
-
-  const fmtRank = (ac) => (ac && ac.rank_num ? `第 ${ac.rank_label} 位` : "未評級");
+  const SUBZONES = ["將軍澳·寶琳", "將軍澳·坑口", "將軍澳·市中心", "將軍澳·調景嶺", "西貢·竹角/市中心"];
 
   const STATE = {
     activeTab: "overview",
+    zone: "all",       // "all" | "tko" | exact subzone
+    fund: "all",       // "all" | "官立" | "資助" | "直資"
+    dseMetric: "total",// "total" | "332a2" | "degree" | "222a2"
     ecaDomain: "matrix",
+    finMode: "budget2627",
+    exRegion: "all",
     talentId: DATA.talent_profiles[0].id,
     compareIds: [],
     dossierSid: null,
-    dossierTab: "eca",
   };
 
-  // ==================== Formatters & Helpers ====================
-  const esc = (str) =>
-    String(str == null ? "" : str)
+  // ==================== Helpers ====================
+  const esc = (v) =>
+    String(v == null ? "" : v)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
-  const fmtHKD = (val, decimals = 0) => {
-    if (val == null || Number.isNaN(val)) return "—";
-    return Number(val).toLocaleString("en-US", {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
+  const fmtHKD = (v, d = 0) => (v == null || Number.isNaN(v) ? "—" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const fmtWan = (v) => (v == null || Number.isNaN(v) ? "—" : Math.abs(v) >= 10000 ? "HK$" + (v / 10000).toFixed(1) + "萬" : "HK$" + fmtHKD(v, 0));
+  const fmtRank = (ac) => (ac && ac.rank_num ? `第 ${ac.rank_label} 位` : "未評級");
+  const fundGrp = (f) => (f.includes("官立") ? "官立" : f.includes("直資") ? "直資" : "資助");
+  const fundCls = (f) => (fundGrp(f) === "官立" ? "badge-gov" : fundGrp(f) === "直資" ? "badge-dss" : "badge-aided");
+  const tierCls = (t) =>
+    t.includes("第一") ? "badge-tier1" :
+    t.includes("第二") ? "badge-tier2" :
+    t.includes("第三") ? "badge-tier3" :
+    t.includes("第四") ? "badge-tier4" :
+    t.includes("第五") ? "badge-tier5" : "badge-unrated";
+  const docCls = (b) => (b === "完備" ? "badge-ok" : b === "部分公開" ? "badge-warn" : "badge-miss");
+  const ratingChip = (v) => `<span class="rating-chip r-${v}">${v}</span>`;
+  const zoneShort = (z) => z.replace("將軍澳·", "").replace("西貢·竹角/市中心", "西貢");
+
+  function scopedSchools() {
+    return ALL_SCHOOLS.filter((s) => {
+      if (STATE.zone === "tko" && !s.is_tko_core) return false;
+      if (STATE.zone !== "all" && STATE.zone !== "tko" && s.subzone !== STATE.zone) return false;
+      if (STATE.fund !== "all" && fundGrp(s.funding_type) !== STATE.fund) return false;
+      return true;
     });
-  };
-
-  const fmtWan = (val) => {
-    if (val == null || Number.isNaN(val)) return "—";
-    if (Math.abs(val) >= 10000) return "HK$" + (val / 10000).toFixed(2) + "萬";
-    return "HK$" + fmtHKD(val, 0);
-  };
-
-  const fundingGroup = (f) => {
-    if (f.includes("官立")) return "官立";
-    if (f.includes("直資")) return "直資";
-    return "資助";
-  };
-
-  const fundingBadgeClass = (f) => {
-    const g = fundingGroup(f);
-    if (g === "官立") return "badge-gov";
-    if (g === "直資") return "badge-dss";
-    return "badge-aided";
-  };
-
-  const tierBadgeClass = (t) => {
-    if (t.includes("第一")) return "badge-tier1";
-    if (t.includes("第二")) return "badge-tier2";
-    if (t.includes("第三")) return "badge-tier3";
-    if (t.includes("第四")) return "badge-tier4";
-    return "badge-unrated";
-  };
-
-  const docBadgeClass = (b) => {
-    if (b === "完備") return "badge-ok";
-    if (b === "部分公開") return "badge-warn";
-    return "badge-miss";
-  };
-
-  const ratingChip = (val) => `<span class="rating-chip r-${val}">${val}</span>`;
-
-  const matchFunding = (school, filterVal) => {
-    if (filterVal === "all") return true;
-    return fundingGroup(school.funding_type) === filterVal;
-  };
-
-  // ==================== Navigation ====================
-  function switchTab(tabName) {
-    STATE.activeTab = tabName;
-    document.querySelectorAll(".nav-tab").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.tab === tabName);
-    });
-    document.querySelectorAll(".tab-panel").forEach((p) => {
-      p.classList.toggle("active", p.id === `panel-${tabName}`);
-    });
-    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  // ==================== Comparison Management ====================
-  function toggleCompare(sid) {
-    const idx = STATE.compareIds.indexOf(sid);
-    if (idx >= 0) {
-      STATE.compareIds.splice(idx, 1);
-    } else {
-      if (STATE.compareIds.length >= 3) {
-        alert("並排比較最多可同時選取 3 所中學。請先移除其中一所再加入。");
-        syncCompareUI();
-        return;
-      }
-      STATE.compareIds.push(sid);
-    }
+  function refreshAll() {
+    const list = scopedSchools();
+    document.getElementById("global-scope-count").textContent = `目前檢視：${list.length} / ${ALL_SCHOOLS.length} 校`;
+    renderOverview(list);
+    renderAcademic(list);
+    renderECA(list);
+    renderFinance(list);
+    renderExchanges(list);
+    renderGuideAndProfiles(list);
     syncCompareUI();
   }
 
-  function syncCompareUI() {
-    document.getElementById("compare-count-badge").textContent = STATE.compareIds.length;
-    const dock = document.getElementById("compare-dock");
-    const chips = document.getElementById("compare-dock-chips");
-    if (STATE.compareIds.length === 0) {
-      dock.classList.add("hidden");
-    } else {
-      dock.classList.remove("hidden");
-      chips.innerHTML = STATE.compareIds
-        .map((id) => {
-          const s = SCHOOL_MAP[id];
-          return `<span class="dock-chip">${esc(s.sid)} ${esc(s.name)} <button type="button" data-rm-compare="${id}" aria-label="移除">✕</button></span>`;
-        })
-        .join("");
-    }
-    document.querySelectorAll("input[data-compare-cb]").forEach((cb) => {
-      cb.checked = STATE.compareIds.includes(cb.dataset.compareCb);
-    });
-  }
-
   // ==================== Pure SVG Radar Chart ====================
-  function buildRadarSVG(seriesList, size = 236) {
-    // Extra horizontal margin prevents side Chinese/English labels from clipping
-    const W = size + 96;
-    const H = size + 12;
-    const cx = W / 2;
-    const cy = H / 2 + 2;
-    const rMax = size * 0.32;
+  function buildRadarSVG(seriesList, size = 230) {
+    const W = size + 98, H = size + 14;
+    const cx = W / 2, cy = H / 2 + 2, rMax = size * 0.32;
     const angles = DOMAINS.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / 6);
-
     const pt = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 
     let grid = "";
@@ -169,7 +97,6 @@
       const [x, y] = pt(rMax, a);
       grid += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#CBD5E1" stroke-width="0.8" />`;
     });
-
     let labels = "";
     DOMAINS.forEach((d, i) => {
       const [x, y] = pt(rMax + 15, angles[i]);
@@ -177,374 +104,497 @@
       const dy = i === 0 ? -3 : i === 3 ? 11 : 4;
       labels += `<text x="${x.toFixed(1)}" y="${(y + dy).toFixed(1)}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="#1E293B">${d.short}</text>`;
     });
-
     let polys = "";
     seriesList.forEach((ser) => {
-      const pts = DOMAINS.map((d, i) => {
-        const val = ser.ratings[d.key] || 0;
-        return pt((rMax * val) / 5, angles[i]).map((n) => n.toFixed(1)).join(",");
-      }).join(" ");
+      const pts = DOMAINS.map((d, i) => pt((rMax * (ser.ratings[d.key] || 0)) / 5, angles[i]).map((n) => n.toFixed(1)).join(",")).join(" ");
       polys += `<polygon points="${pts}" fill="${ser.color}" fill-opacity="${ser.fillOpacity}" stroke="${ser.color}" stroke-width="2" />`;
       DOMAINS.forEach((d, i) => {
-        const val = ser.ratings[d.key] || 0;
-        const [px, py] = pt((rMax * val) / 5, angles[i]);
+        const [px, py] = pt((rMax * (ser.ratings[d.key] || 0)) / 5, angles[i]);
         polys += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="${ser.color}" />`;
       });
     });
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block;margin:0 auto;">${grid}${polys}${labels}</svg>`;
+  }
 
-    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block;margin:0 auto;" role="img" aria-label="六大課外活動範疇雷達圖">${grid}${polys}${labels}</svg>`;
+  // Pure SVG 5-Dimension Academic Progress Bars (inside Dossier Modal)
+  function buildAcademicDimsSVG(ac) {
+    const dims = [
+      { label: "升學門檻", val: ac.dims.admission, max: 30, col: "#0B1E36" },
+      { label: "拔尖成果", val: ac.dims.elite, max: 25, col: "#1D4473" },
+      { label: "學科厚度", val: ac.dims.breadth, max: 25, col: "#3B6B9C" },
+      { label: "多元課程", val: ac.dims.diversity, max: 10, col: "#9C7B38" },
+      { label: "透明走勢", val: ac.dims.transparency, max: 10, col: "#64748B" },
+    ];
+    if (ac.score_total == null) {
+      return `<div style="padding:36px 12px;text-align:center;color:#7A2331;font-size:12.5px;background:#FBF7F8;border:1px solid #DEC0C6;">該校 2026 公開試整體數據從缺，如實列為「未評級」，不作無根據推估。</div>`;
+    }
+    const W = 420, rowH = 34, padL = 74, padR = 54, padT = 8;
+    const H = padT + dims.length * rowH + 14;
+    const barMax = W - padL - padR;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    dims.forEach((d, i) => {
+      const y = padT + i * rowH;
+      const pct = Math.max(0, Math.min(1, (d.val || 0) / d.max));
+      const bw = Math.max(2, pct * barMax);
+      svg += `<text x="${padL - 8}" y="${y + 18}" text-anchor="end" font-size="11.5" font-weight="600" fill="#1E293B">${d.label}</text>`;
+      svg += `<rect x="${padL}" y="${y + 6}" width="${barMax}" height="15" fill="#E6ECF2" />`;
+      svg += `<rect x="${padL}" y="${y + 6}" width="${bw.toFixed(1)}" height="15" fill="${d.col}" />`;
+      svg += `<text x="${W - 4}" y="${y + 18}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0B1E36">${d.val}/${d.max}</text>`;
+    });
+    svg += `</svg>`;
+    return svg;
   }
 
   // ==================== TAB 1: OVERVIEW ====================
-  function renderOverview() {
-    const m = DATA.meta;
+  function renderOverview(list) {
+    const rep25 = list.map((s) => s.finance.actual_2526_total).filter((v) => v != null);
+    const bud26 = list.map((s) => s.finance.budget_2627_total).filter((v) => v != null);
+    const rated = list.filter((s) => s.academic.score_total != null);
+    const avgEca = list.length ? (list.reduce((a, s) => a + s.eca.domain_total, 0) / list.length).toFixed(1) : "—";
+    const sisSum = list.reduce((a, s) => a + s.exchanges.sister_count, 0);
+    const t12 = list.filter((s) => s.academic.tier.includes("第一") || s.academic.tier.includes("第二")).length;
+
     const kpis = [
-      { label: "涵蓋主流中學", val: `${m.school_count} 所`, sub: "官立 1｜資助 18｜直資 7", cls: "" },
-      { label: "已驗證官方 PDF", val: `${m.pdf_total} 份`, sub: `校務報告集 ${m.pdf_asr_count}｜LWL集 ${m.pdf_lwl_count}`, cls: "" },
-      { label: "25–26 核實 LWL 實支", val: `HK$${(m.lwl_2526_total_hkd / 10000).toFixed(0)}萬`, sub: `已公開 ${m.lwl_2526_reported_count} 校合計（均 HK$${(m.lwl_2526_total_hkd / m.lwl_2526_reported_count / 10000).toFixed(1)}萬）`, cls: "accent-gold" },
-      { label: "26–27 核實 LWL 預算", val: `HK$${(m.lwl_2627_total_hkd / 10000).toFixed(0)}萬`, sub: `已公開 ${m.lwl_2627_reported_count} 校｜同口徑按年 +${m.lwl_yoy_pct}%`, cls: "accent-gold" },
-      { label: "具名姊妹學校總數", val: `${m.sister_school_total} 所次`, sub: "橫跨內地重點省市及美國／印尼", cls: "" },
-      { label: "2026 DSE 具實證評級", val: `${m.dse_rated_count} / 26 校`, sub: "2 校 2026 數據從缺如實列「未評級」", cls: "accent-burgundy" },
+      { label: "範圍內學校數", val: `${list.length} 所`, sub: `第一／二梯隊 ${t12} 校`, cls: "" },
+      { label: "25–26 核實 LWL 總實支", val: rep25.length ? `HK$${(rep25.reduce((a, b) => a + b, 0) / 10000).toFixed(0)}萬` : "—", sub: `已公開 ${rep25.length} 校合計`, cls: "accent-gold" },
+      { label: "26–27 核實 LWL 總預算", val: bud26.length ? `HK$${(bud26.reduce((a, b) => a + b, 0) / 10000).toFixed(0)}萬` : "—", sub: `已公開 ${bud26.length} 校合計`, cls: "accent-gold" },
+      { label: "課外六域平均分", val: `${avgEca} / 30`, sub: `26分以上全能校 ${list.filter((s) => s.eca.domain_total >= 26).length} 所`, cls: "accent-emerald" },
+      { label: "具名姊妹學校數", val: `${sisSum} 所次`, sub: `具海外交流 ${list.filter((s) => s.exchanges.regions.includes("海外及亞太歐美")).length} 校`, cls: "" },
+      { label: "已驗證官方 PDF", val: `${DATA.pdfs.filter((p) => list.some((s) => s.sid === p.sid)).length} 份`, sub: `DSE 實證評級 ${rated.length}/${list.length} 校`, cls: "accent-burgundy" },
     ];
     document.getElementById("kpi-grid").innerHTML = kpis
-      .map(
-        (k) => `<div class="kpi-card ${k.cls}">
-          <div class="kpi-label">${esc(k.label)}</div>
-          <div class="kpi-value">${esc(k.val)}</div>
-          <div class="kpi-sub">${esc(k.sub)}</div>
-        </div>`
-      )
+      .map((k) => `<div class="kpi-card ${k.cls}"><div class="kpi-label">${esc(k.label)}</div><div class="kpi-value">${esc(k.val)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`)
       .join("");
 
-    renderScatter();
+    renderScatter(list);
+    renderSubzoneChart();
+    renderResourceChart(list);
+    renderAcadStackChart(list);
 
-    // Quadrant summary sidebar
-    const rated = SCHOOLS.filter((s) => s.academic.score_total != null);
-    const q1 = rated.filter((s) => s.academic.score_total >= 75 && s.eca.domain_total >= 26).sort((a, b) => b.academic.score_total - a.academic.score_total);
-    const q2 = rated.filter((s) => s.academic.score_total < 75 && s.eca.domain_total >= 25).sort((a, b) => b.eca.domain_total - a.eca.domain_total);
-    const q3 = rated.filter((s) => s.academic.score_total >= 75 && s.eca.domain_total < 26).sort((a, b) => b.academic.score_total - a.academic.score_total);
-    const qUnrated = SCHOOLS.filter((s) => s.academic.score_total == null);
-
-    const mkChips = (arr) =>
-      arr
-        .map(
-          (s) =>
-            `<button type="button" class="school-link-chip" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(SHORT_NAMES[s.sid] || s.name)}</button>`
-        )
-        .join("");
-
-    document.getElementById("overview-quadrant-list").innerHTML = `
-      <div class="quadrant-box">
-        <h3>雙強領航象限（學業 ≥75 且 課外 ≥26）</h3>
-        <p>兼具頂尖升學成績與全能六域課外資源之標竿校群（共 ${q1.length} 校）：</p>
-        <div class="quadrant-chips">${mkChips(q1)}</div>
-      </div>
-      <div class="quadrant-box">
-        <h3>課外特色突圍象限（學業 &lt;75 且 課外 ≥25）</h3>
-        <p>在體育硬體、國際創客、演辯或多語交流領域達全區領軍水平（共 ${q2.length} 校）：</p>
-        <div class="quadrant-chips">${mkChips(q2)}</div>
-      </div>
-      <div class="quadrant-box">
-        <h3>學業聚焦與穩健均衡校群（學業 ≥75，課外 24–25）</h3>
-        <p>升學表現名列全區前茅，同時具備特定課外王牌強項（共 ${q3.length} 校）：</p>
-        <div class="quadrant-chips">${mkChips(q3)}</div>
-      </div>
-      <div class="quadrant-box">
-        <h3>DSE 數據從缺但課外表現亮眼（未入橫軸）</h3>
-        <p>2026 公開試數據從缺，惟課外六域均獲 25/30 高分（VEX 國際賽、iGEM、體育勁旅）：</p>
-        <div class="quadrant-chips">${mkChips(qUnrated)}</div>
-      </div>
-    `;
-
-    // Strategic shifts
     document.getElementById("overview-shifts-grid").innerHTML = DATA.strategic_shifts
-      .map(
-        (sh) => `<article class="shift-card">
-          <div class="shift-num">${esc(sh.num)}</div>
-          <h3>${esc(sh.title)}</h3>
-          <p>${esc(sh.detail)}</p>
-        </article>`
-      )
+      .map((sh) => `<article class="shift-card"><div class="shift-num">${esc(sh.num)}</div><h3>${esc(sh.title)}</h3><p>${esc(sh.detail)}</p></article>`)
       .join("");
   }
 
-  function renderScatter() {
-    const fVal = document.getElementById("scatter-filter-funding").value;
-    const pts = SCHOOLS.filter((s) => s.academic.score_total != null && matchFunding(s, fVal));
-
-    const W = 790, H = 460;
-    const pad = { l: 58, r: 34, t: 38, b: 48 };
-    const xMin = 25, xMax = 100;
-    const yMin = 20, yMax = 30.5;
-
+  function renderScatter(list) {
+    const pts = list.filter((s) => s.academic.score_total != null);
+    const W = 790, H = 450, pad = { l: 56, r: 34, t: 36, b: 46 };
+    const xMin = 25, xMax = 100, yMin = 20, yMax = 30.5;
     const sx = (v) => pad.l + ((v - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
     const sy = (v) => H - pad.b - ((v - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
 
-    let svg = `<svg class="scatter-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="學業與課外活動雙維散點圖">`;
-
-    // Quadrant tint for top-right (x >= 75, y >= 26)
+    let svg = `<svg class="scatter-svg" viewBox="0 0 ${W} ${H}">`;
     const qx = sx(75), qy = sy(26);
-    svg += `<rect x="${qx.toFixed(1)}" y="${pad.t}" width="${(W - pad.r - qx).toFixed(1)}" height="${(qy - pad.t).toFixed(1)}" fill="#EDF4F0" opacity="0.7" />`;
+    svg += `<rect x="${qx.toFixed(1)}" y="${pad.t}" width="${(W - pad.r - qx).toFixed(1)}" height="${(qy - pad.t).toFixed(1)}" fill="#EDF4F0" opacity="0.75" />`;
 
-    // Gridlines
     for (let x = 30; x <= 100; x += 10) {
       const gx = sx(x);
       svg += `<line x1="${gx.toFixed(1)}" y1="${pad.t}" x2="${gx.toFixed(1)}" y2="${H - pad.b}" stroke="#E2E8F0" stroke-width="1" />`;
-      svg += `<text x="${gx.toFixed(1)}" y="${H - pad.b + 18}" text-anchor="middle" font-size="11" fill="#475569">${x}</text>`;
+      svg += `<text x="${gx.toFixed(1)}" y="${H - pad.b + 17}" text-anchor="middle" font-size="11" fill="#475569">${x}</text>`;
     }
     for (let y = 20; y <= 30; y += 2) {
       const gy = sy(y);
       svg += `<line x1="${pad.l}" y1="${gy.toFixed(1)}" x2="${W - pad.r}" y2="${gy.toFixed(1)}" stroke="#E2E8F0" stroke-width="1" />`;
-      svg += `<text x="${pad.l - 10}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#475569">${y}</text>`;
+      svg += `<text x="${pad.l - 9}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#475569">${y}</text>`;
     }
-
-    // Reference quadrant dashed lines (x=75, y=26)
     svg += `<line x1="${qx.toFixed(1)}" y1="${pad.t}" x2="${qx.toFixed(1)}" y2="${H - pad.b}" stroke="#94A3B8" stroke-dasharray="4,4" stroke-width="1.2" />`;
     svg += `<line x1="${pad.l}" y1="${qy.toFixed(1)}" x2="${W - pad.r}" y2="${qy.toFixed(1)}" stroke="#94A3B8" stroke-dasharray="4,4" stroke-width="1.2" />`;
-    // Quadrant headers cleanly positioned ABOVE the top gridline so dots never collide
-    svg += `<text x="${W - pad.r}" y="${pad.t - 12}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0D533B">雙強旗艦象限（學業 ≥ 75 ｜ 課外 ≥ 26）</text>`;
-    svg += `<text x="${pad.l + 4}" y="${pad.t - 12}" text-anchor="start" font-size="11.5" font-weight="600" fill="#475569">課外特色領軍象限（課外 ≥ 26）</text>`;
-
-    // Axes
+    svg += `<text x="${W - pad.r}" y="${pad.t - 11}" text-anchor="end" font-size="11.5" font-weight="700" fill="#0D533B">雙強旗艦象限（學業≥75｜課外≥26）</text>`;
+    svg += `<text x="${pad.l + 4}" y="${pad.t - 11}" text-anchor="start" font-size="11.5" font-weight="600" fill="#475569">課外特色領軍象限（課外≥26）</text>`;
     svg += `<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#334155" stroke-width="1.3" />`;
     svg += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#334155" stroke-width="1.3" />`;
-    svg += `<text x="${(pad.l + W - pad.r) / 2}" y="${H - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1E36">2026 公開試與升學五維綜合評分（滿分 100）</text>`;
-    svg += `<text x="16" y="${(pad.t + H - pad.b) / 2}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1E36" transform="rotate(-90 16 ${(pad.t + H - pad.b) / 2})">課外活動六域總分（滿分 30）</text>`;
+    svg += `<text x="${(pad.l + W - pad.r) / 2}" y="${H - 9}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1E36">2026 學業綜合評分（滿分 100）</text>`;
+    svg += `<text x="15" y="${(pad.t + H - pad.b) / 2}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1E36" transform="rotate(-90 15 ${(pad.t + H - pad.b) / 2})">課外活動六域總分（滿分 30）</text>`;
 
-    // Compute plotted points first and reserve circle bounding boxes
+    // Collision-free label resolver
     const placedBoxes = [];
     const nodes = pts.map((s) => {
-      const cx = sx(s.academic.score_total);
-      const cy = sy(s.eca.domain_total);
+      const cx = sx(s.academic.score_total), cy = sy(s.eca.domain_total);
       placedBoxes.push({ x1: cx - 7, y1: cy - 7, x2: cx + 7, y2: cy + 7 });
-      return { s, cx, cy, label: SHORT_NAMES[s.sid] || s.name };
+      return { s, cx, cy, label: s.short_name };
     });
-
-    const overlapArea = (a, b) => {
-      const ox = Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1));
-      const oy = Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
-      return ox * oy;
-    };
-
-    // Candidate label offsets around each dot (dx, dy, textAnchor)
+    const overlapArea = (a, b) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
     const candidates = [
-      [0, -11, "middle"],
-      [0, 17, "middle"],
-      [10, 4, "start"],
-      [-10, 4, "end"],
-      [10, -10, "start"],
-      [-10, -10, "end"],
-      [10, 17, "start"],
-      [-10, 17, "end"],
-      [0, -24, "middle"],
-      [0, 29, "middle"],
-      [16, -20, "start"],
-      [-16, -20, "end"],
-      [16, 26, "start"],
-      [-16, 26, "end"],
-      [0, -36, "middle"],
-      [0, 41, "middle"],
+      [0, -11, "middle"], [0, 17, "middle"], [10, 4, "start"], [-10, 4, "end"],
+      [10, -10, "start"], [-10, -10, "end"], [10, 17, "start"], [-10, 17, "end"],
+      [0, -24, "middle"], [0, 29, "middle"], [16, -20, "start"], [-16, -20, "end"],
+      [16, 26, "start"], [-16, 26, "end"], [0, -36, "middle"], [0, 41, "middle"],
     ];
-
-    // Sort dense y-bands so collision resolver places labels cleanly
-    const orderedNodes = [...nodes].sort((a, b) => a.cx - b.cx || b.cy - a.cy);
-    const labelPlacements = {};
-
-    orderedNodes.forEach(({ s, cx, cy, label }) => {
-      const w = label.length * 10.6 + 6;
-      const h = 14;
-      let best = null;
-      let bestPenalty = Infinity;
-
+    const placements = {};
+    [...nodes].sort((a, b) => a.cx - b.cx || b.cy - a.cy).forEach(({ s, cx, cy, label }) => {
+      const w = label.length * 10.6 + 6, h = 14;
+      let best = null, bestPen = Infinity;
       for (let ci = 0; ci < candidates.length; ci++) {
         const [dx, dy, anchor] = candidates[ci];
-        const lx = cx + dx;
-        const ly = cy + dy;
+        const lx = cx + dx, ly = cy + dy;
         const x1 = anchor === "middle" ? lx - w / 2 : anchor === "start" ? lx : lx - w;
-        const x2 = x1 + w;
-        const y1 = ly - h + 2;
-        const y2 = ly + 2;
-        const box = { x1, y1, x2, y2 };
-
-        let pen = ci * 0.8; // slight preference for closer positions
-        // Penalize going outside inner plot frame heavily
-        if (x1 < pad.l + 3) pen += 5000 + (pad.l + 3 - x1) * 50;
-        if (x2 > W - pad.r + 12) pen += 5000 + (x2 - (W - pad.r + 12)) * 50;
-        if (y1 < pad.t + 2) pen += 5000 + (pad.t + 2 - y1) * 50;
-        if (y2 > H - pad.b - 2) pen += 5000 + (y2 - (H - pad.b - 2)) * 50;
-
-        for (let pb of placedBoxes) {
+        const box = { x1, y1: ly - h + 2, x2: x1 + w, y2: ly + 2 };
+        let pen = ci * 0.8;
+        if (box.x1 < pad.l + 3) pen += 5000 + (pad.l + 3 - box.x1) * 50;
+        if (box.x2 > W - pad.r + 12) pen += 5000 + (box.x2 - (W - pad.r + 12)) * 50;
+        if (box.y1 < pad.t + 2) pen += 5000 + (pad.t + 2 - box.y1) * 50;
+        if (box.y2 > H - pad.b - 2) pen += 5000 + (box.y2 - (H - pad.b - 2)) * 50;
+        for (const pb of placedBoxes) {
           const oa = overlapArea(box, pb);
           if (oa > 0) pen += 200 + oa * 8;
         }
-        if (pen < bestPenalty) {
-          bestPenalty = pen;
-          best = { lx, ly, anchor, box, dist: Math.hypot(dx, dy) };
-        }
+        if (pen < bestPen) { bestPen = pen; best = { lx, ly, anchor, box, dist: Math.hypot(dx, dy) }; }
       }
-
-      placedBoxes.push({
-        x1: best.box.x1 - 2,
-        y1: best.box.y1 - 2,
-        x2: best.box.x2 + 2,
-        y2: best.box.y2 + 2,
-      });
-      labelPlacements[s.sid] = best;
+      placedBoxes.push({ x1: best.box.x1 - 2, y1: best.box.y1 - 2, x2: best.box.x2 + 2, y2: best.box.y2 + 2 });
+      placements[s.sid] = best;
     });
 
-    // Draw subtle leader lines first if a label was nudged away
     nodes.forEach(({ s, cx, cy }) => {
-      const lp = labelPlacements[s.sid];
+      const lp = placements[s.sid];
       if (lp && lp.dist > 19) {
         const tx = lp.anchor === "middle" ? lp.lx : lp.anchor === "start" ? lp.lx - 2 : lp.lx + 2;
-        const ty = lp.ly - 4;
-        svg += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#94A3B8" stroke-width="0.9" />`;
+        svg += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(lp.ly - 4).toFixed(1)}" stroke="#94A3B8" stroke-width="0.9" />`;
       }
     });
-
-    // Draw interactive points + resolved labels
     nodes.forEach(({ s, cx, cy, label }) => {
-      const lp = labelPlacements[s.sid];
-      const g = fundingGroup(s.funding_type);
+      const lp = placements[s.sid];
+      const g = fundGrp(s.funding_type);
       const fill = g === "官立" ? "#7E2231" : g === "直資" ? "#9C7B38" : "#153154";
-
-      svg += `<g class="scatter-pt" data-sid="${s.sid}" style="cursor:pointer;">`;
-      svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="${fill}" stroke="#FFFFFF" stroke-width="1.5" />`;
-      svg += `<text x="${lp.lx.toFixed(1)}" y="${lp.ly.toFixed(1)}" text-anchor="${lp.anchor}" font-size="10.2" font-weight="600" fill="#0F172A">${esc(label)}</text>`;
-      svg += `</g>`;
+      svg += `<g class="scatter-pt" data-sid="${s.sid}" style="cursor:pointer;">
+        <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="${fill}" stroke="#FFFFFF" stroke-width="1.5" />
+        <text x="${lp.lx.toFixed(1)}" y="${lp.ly.toFixed(1)}" text-anchor="${lp.anchor}" font-size="10.2" font-weight="600" fill="#0F172A">${esc(label)}</text>
+      </g>`;
     });
-
     svg += "</svg>";
+
     const box = document.getElementById("scatter-chart-container");
     box.innerHTML = svg;
-
     const tip = document.getElementById("scatter-tooltip");
     box.querySelectorAll(".scatter-pt").forEach((el) => {
       el.addEventListener("mouseenter", (ev) => {
         const s = SCHOOL_MAP[el.dataset.sid];
         tip.innerHTML = `
           <strong>${esc(s.sid)} ${esc(s.name)}</strong>
-          <div>類別：${esc(s.funding_type)}｜${esc(s.academic.tier)}</div>
-          <div>學業綜合：<b>${s.academic.score_total} / 100</b>（${esc(fmtRank(s.academic))}）</div>
-          <div>課外六域：<b>${s.eca.domain_total} / 30</b>｜26/27 預算：${fmtWan(s.finance.budget_2627_total)}</div>
-          <div style="margin-top:4px;color:#C6A45C;">點擊檢視完整單校實證檔案</div>
+          <div>${esc(s.subzone)}｜${esc(s.funding_type)}</div>
+          <div>學業：<b>${s.academic.score_total}/100</b>（${esc(fmtRank(s.academic))}）｜課外：<b>${s.eca.domain_total}/30</b></div>
+          <div style="color:#C6A45C;margin-top:3px;">${esc(s.tagline)}</div>
         `;
         tip.classList.remove("hidden");
         const rect = box.parentElement.getBoundingClientRect();
-        const tx = Math.min(ev.clientX - rect.left + 14, rect.width - 280);
-        const ty = Math.max(ev.clientY - rect.top - 10, 10);
-        tip.style.left = tx + "px";
-        tip.style.top = ty + "px";
+        tip.style.left = Math.min(ev.clientX - rect.left + 12, rect.width - 275) + "px";
+        tip.style.top = Math.max(ev.clientY - rect.top - 10, 8) + "px";
       });
       el.addEventListener("mouseleave", () => tip.classList.add("hidden"));
       el.addEventListener("click", () => openDossier(el.dataset.sid));
     });
+
+    // Quadrant Sidebar
+    const q1 = pts.filter((s) => s.academic.score_total >= 75 && s.eca.domain_total >= 26).sort((a, b) => b.academic.score_total - a.academic.score_total);
+    const q2 = pts.filter((s) => s.academic.score_total < 75 && s.eca.domain_total >= 25).sort((a, b) => b.eca.domain_total - a.eca.domain_total);
+    const q3 = pts.filter((s) => s.academic.score_total >= 75 && s.eca.domain_total < 26).sort((a, b) => b.academic.score_total - a.academic.score_total);
+    const qU = list.filter((s) => s.academic.score_total == null);
+    const chips = (arr) => arr.length ? arr.map((s) => `<button type="button" class="school-link-chip" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.short_name)}</button>`).join("") : `<span class="sub-caption">目前篩選無符合學校</span>`;
+
+    document.getElementById("overview-quadrant-list").innerHTML = `
+      <div class="quadrant-box"><h3>雙強旗艦（學業≥75 且 課外≥26 · ${q1.length}校）</h3><div class="quadrant-chips">${chips(q1)}</div></div>
+      <div class="quadrant-box"><h3>課外領軍突圍（課外≥25 · ${q2.length}校）</h3><div class="quadrant-chips">${chips(q2)}</div></div>
+      <div class="quadrant-box"><h3>學業前列均衡校（學業≥75 · ${q3.length}校）</h3><div class="quadrant-chips">${chips(q3)}</div></div>
+      <div class="quadrant-box"><h3>DSE 從缺但課外 25/30（${qU.length}校）</h3><div class="quadrant-chips">${chips(qU)}</div></div>
+    `;
+  }
+
+  function renderSubzoneChart() {
+    const rows = SUBZONES.map((z) => {
+      const grp = ALL_SCHOOLS.filter((s) => s.subzone === z);
+      const t12 = grp.filter((s) => s.academic.tier.includes("第一") || s.academic.tier.includes("第二")).length;
+      const dss = grp.filter((s) => fundGrp(s.funding_type) === "直資").length;
+      const avgEca = grp.reduce((a, s) => a + s.eca.domain_total, 0) / grp.length;
+      const b26 = grp.map((s) => s.finance.budget_2627_total).filter((v) => v != null);
+      const avgBud = b26.length ? b26.reduce((a, b) => a + b, 0) / b26.length : 0;
+      return { z, short: zoneShort(z), total: grp.length, t12, dss, avgEca, avgBud };
+    });
+
+    const W = 560, rowH = 52, padL = 88, padR = 115, padT = 26;
+    const H = padT + rows.length * rowH + 12;
+    const barW = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    svg += `<rect x="${padL}" y="5" width="10" height="9" fill="#0B1E36"/><text x="${padL + 14}" y="13" font-size="10.5" fill="#334155">第一/二梯隊校數</text>`;
+    svg += `<rect x="${padL + 108}" y="5" width="10" height="9" fill="#CBD5E1"/><text x="${padL + 122}" y="13" font-size="10.5" fill="#334155">其餘校數</text>`;
+    svg += `<rect x="${padL + 184}" y="5" width="10" height="9" fill="#9C7B38"/><text x="${padL + 198}" y="13" font-size="10.5" fill="#334155">26/27 平均預算</text>`;
+
+    const maxBud = Math.max(...rows.map((r) => r.avgBud), 1600000);
+    rows.forEach((r, i) => {
+      const y = padT + i * rowH;
+      const isAct = STATE.zone === r.z;
+      const wAll = (r.total / 8) * barW;
+      const wT12 = (r.t12 / 8) * barW;
+      const wBud = (r.avgBud / maxBud) * barW;
+      svg += `<g style="cursor:pointer;" data-pick-zone="${esc(r.z)}">`;
+      if (isAct) svg += `<rect x="2" y="${y}" width="${W - 4}" height="${rowH - 4}" fill="#EDF3FA" stroke="#B8CBE3" />`;
+      svg += `<text x="${padL - 8}" y="${y + 18}" text-anchor="end" font-size="12" font-weight="700" fill="#0B1E36">${esc(r.short)}</text>`;
+      svg += `<text x="${padL - 8}" y="${y + 33}" text-anchor="end" font-size="10" fill="#64748B">課外均 ${r.avgEca.toFixed(1)}</text>`;
+      svg += `<rect x="${padL}" y="${y + 6}" width="${wAll.toFixed(1)}" height="12" fill="#CBD5E1" />`;
+      svg += `<rect x="${padL}" y="${y + 6}" width="${wT12.toFixed(1)}" height="12" fill="#0B1E36" />`;
+      svg += `<text x="${(padL + wAll + 6).toFixed(1)}" y="${y + 16}" font-size="10.5" font-weight="600" fill="#1E293B">${r.total}校（首二梯隊${r.t12}·直資${r.dss}）</text>`;
+      svg += `<rect x="${padL}" y="${y + 23}" width="${wBud.toFixed(1)}" height="11" fill="#9C7B38" />`;
+      svg += `<text x="${(padL + wBud + 6).toFixed(1)}" y="${y + 33}" font-size="10.5" font-weight="600" fill="#6E5118">均 ${fmtWan(r.avgBud)}</text>`;
+      svg += `</g>`;
+    });
+    svg += "</svg>";
+    document.getElementById("subzone-chart-container").innerHTML = svg;
+  }
+
+  function renderResourceChart(list) {
+    const items = [
+      { id: "ai", label: "AI 教學／智啟學教", match: (s) => s.has_ai, col: "#0B1E36" },
+      { id: "overseas", label: "海外（非內地）交流", match: (s) => s.exchanges.regions.includes("海外及亞太歐美"), col: "#1D4473" },
+      { id: "million26", label: "26/27 LWL 預算破百萬", match: (s) => (s.finance.budget_2627_total || 0) >= 1000000, col: "#9C7B38" },
+      { id: "langs", label: "開設第三外語（日韓法德西）", match: (s) => s.langs.length > 0, col: "#0D533B" },
+      { id: "apl", label: "重點應用學習 ApL 撥款", match: (s) => s.apl_hkd != null, col: "#475569" },
+      { id: "dual", label: "國際雙軌（IBDP／IAL）", match: (s) => s.track.includes("IBDP") || s.track.includes("IAL"), col: "#7E2231" },
+    ].map((it) => ({ ...it, schools: list.filter(it.match) }));
+
+    const n = Math.max(list.length, 1);
+    const W = 540, rowH = 38, padL = 165, padR = 72, padT = 8;
+    const H = padT + items.length * rowH + 8;
+    const barMax = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    items.forEach((it, i) => {
+      const y = padT + i * rowH;
+      const pct = it.schools.length / n;
+      const bw = Math.max(2, pct * barMax);
+      svg += `<g class="res-bar-row" data-res-id="${it.id}" style="cursor:pointer;">
+        <text x="${padL - 8}" y="${y + 20}" text-anchor="end" font-size="11.5" font-weight="600" fill="#1E293B">${esc(it.label)}</text>
+        <rect x="${padL}" y="${y + 8}" width="${barMax}" height="15" fill="#E9EEF4" />
+        <rect x="${padL}" y="${y + 8}" width="${bw.toFixed(1)}" height="15" fill="${it.col}" />
+        <text x="${padL + barMax + 8}" y="${y + 20}" font-size="11.5" font-weight="700" fill="#0B1E36">${it.schools.length} 校 (${Math.round(pct * 100)}%)</text>
+      </g>`;
+    });
+    svg += "</svg>";
+    const box = document.getElementById("resource-chart-container");
+    box.innerHTML = svg;
+    const dd = document.getElementById("resource-drilldown");
+    dd.classList.add("hidden");
+
+    box.querySelectorAll(".res-bar-row").forEach((el) => {
+      el.addEventListener("click", () => {
+        const it = items.find((x) => x.id === el.dataset.resId);
+        dd.classList.remove("hidden");
+        dd.innerHTML = `
+          <div class="drilldown-title">${esc(it.label)}（符合 ${it.schools.length} 校，點擊檢視檔案）：</div>
+          <div class="quadrant-chips">${it.schools.map((s) => `<button type="button" class="school-link-chip" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.short_name)}${it.id === "langs" ? ` (${s.langs.join("/")})` : it.id === "apl" ? ` (${fmtWan(s.apl_hkd)})` : ""}</button>`).join("") || "無"}</div>
+        `;
+      });
+    });
+  }
+
+  function renderAcadStackChart(list) {
+    const rated = list.filter((s) => s.academic.score_total != null).sort((a, b) => b.academic.score_total - a.academic.score_total);
+    if (!rated.length) {
+      document.getElementById("acad-stack-chart").innerHTML = `<p class="sub-caption">目前篩選範圍內無已評級學校。</p>`;
+      return;
+    }
+    const segs = [
+      { k: "admission", lbl: "升學門檻(30)", col: "#0B1E36" },
+      { k: "elite", lbl: "拔尖成果(25)", col: "#234770" },
+      { k: "breadth", lbl: "學科厚度(25)", col: "#4F7CAC" },
+      { k: "diversity", lbl: "多元課程(10)", col: "#9C7B38" },
+      { k: "transparency", lbl: "透明走勢(10)", col: "#94A3B8" },
+    ];
+    const W = 1120, rowH = 24, padL = 178, padR = 74, padT = 30;
+    const H = padT + rated.length * rowH + 14;
+    const barMax = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:720px;height:auto;display:block;">`;
+    // Legend
+    let lx = padL;
+    segs.forEach((sg) => {
+      svg += `<rect x="${lx}" y="6" width="11" height="10" fill="${sg.col}" />`;
+      svg += `<text x="${lx + 15}" y="15" font-size="11" font-weight="600" fill="#1E293B">${sg.lbl}</text>`;
+      lx += 116;
+    });
+    // Vertical grid at 25/50/75/100
+    [25, 50, 75, 100].forEach((v) => {
+      const gx = padL + (v / 100) * barMax;
+      svg += `<line x1="${gx.toFixed(1)}" y1="${padT - 4}" x2="${gx.toFixed(1)}" y2="${H - 10}" stroke="#E2E8F0" stroke-width="1" />`;
+    });
+
+    rated.forEach((s, i) => {
+      const y = padT + i * rowH;
+      const ac = s.academic;
+      svg += `<g style="cursor:pointer;" data-open-dossier="${s.sid}">`;
+      svg += `<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">#${esc(ac.rank_label)} ${esc(s.short_name)} (${esc(zoneShort(s.subzone))})</text>`;
+      let curX = padL;
+      segs.forEach((sg) => {
+        const v = ac.dims[sg.k] || 0;
+        const w = (v / 100) * barMax;
+        if (w > 0) {
+          svg += `<rect x="${curX.toFixed(1)}" y="${y + 4}" width="${w.toFixed(1)}" height="14" fill="${sg.col}" stroke="#FFFFFF" stroke-width="0.6" />`;
+          curX += w;
+        }
+      });
+      svg += `<text x="${(curX + 7).toFixed(1)}" y="${y + 15}" font-size="11.5" font-weight="700" fill="#0B1E36">${ac.score_total}</text>`;
+      svg += `</g>`;
+    });
+    svg += "</svg>";
+    document.getElementById("acad-stack-chart").innerHTML = svg;
   }
 
   // ==================== TAB 2: ACADEMIC & DSE ====================
-  function renderAcademic() {
+  function renderAcademic(list) {
+    renderDseMetricChart(list);
+
     const q = document.getElementById("acad-search").value.trim().toLowerCase();
-    const fFund = document.getElementById("acad-filter-funding").value;
     const fTier = document.getElementById("acad-filter-tier").value;
     const sortBy = document.getElementById("acad-sort").value;
 
-    let list = SCHOOLS.filter((s) => {
-      if (!matchFunding(s, fFund)) return false;
+    let rows = list.filter((s) => {
       if (fTier !== "all") {
-        if (fTier === "未評級") {
-          if (s.academic.score_total != null) return false;
-        } else if (!s.academic.tier.includes(fTier)) return false;
+        if (fTier === "未評級") { if (s.academic.score_total != null) return false; }
+        else if (!s.academic.tier.includes(fTier)) return false;
       }
       if (q) {
-        const hay = `${s.sid} ${s.name} ${s.en_name} ${s.track} ${s.academic.positioning} ${s.academic.metrics.elite_highlights} ${s.academic.metrics.degree_rate} ${s.academic.metrics.core_subjects}`.toLowerCase();
+        const hay = `${s.sid} ${s.name} ${s.short_name} ${s.subzone} ${s.tagline} ${s.tags.join(" ")} ${s.academic.metrics.elite_highlights} ${s.academic.metrics.degree_rate}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
-    list.sort((a, b) => {
+    rows.sort((a, b) => {
       if (sortBy === "sid") return a.sid.localeCompare(b.sid);
       if (sortBy === "eca_desc") return b.eca.domain_total - a.eca.domain_total || (a.academic.rank_num || 99) - (b.academic.rank_num || 99);
       if (sortBy === "score_desc") return (b.academic.score_total ?? -1) - (a.academic.score_total ?? -1);
       return (a.academic.rank_num || 99) - (b.academic.rank_num || 99) || a.sid.localeCompare(b.sid);
     });
 
-    document.getElementById("acad-count-label").textContent = `顯示 ${list.length} / ${SCHOOLS.length} 所中學`;
+    document.getElementById("acad-count-label").textContent = `${rows.length} 校`;
 
-    document.getElementById("acad-table-body").innerHTML = list
+    document.getElementById("acad-table-body").innerHTML = rows
       .map((s) => {
         const ac = s.academic;
-        const mt = ac.metrics;
-        const dm = ac.dims;
-        const dimTxt =
-          ac.score_total != null
-            ? `${dm.admission} / ${dm.elite} / ${dm.breadth} / ${dm.diversity} / ${dm.transparency}`
-            : "資料從缺";
+        const kn = ac.kpi_num;
+        const scoreBar = ac.score_total != null
+          ? `<div class="inline-bar-wrap"><div class="inline-bar-track"><div class="inline-bar-fill" style="width:${ac.score_total}%"></div></div><span class="inline-bar-val">${ac.score_total}</span></div>`
+          : `<span class="sub-caption">資料從缺</span>`;
         return `<tr class="clickable-row" data-row-sid="${s.sid}">
-          <td class="col-center" onclick="event.stopPropagation()">
-            <input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} aria-label="比較 ${esc(s.name)}" />
-          </td>
-          <td class="col-center">
-            <strong>${esc(ac.rank_label)}</strong>
-            ${ac.rank_range && ac.rank_range !== "—" ? `<span class="sub-caption">區間 ${esc(ac.rank_range)}</span>` : ""}
-          </td>
+          <td class="col-center" onclick="event.stopPropagation()"><input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} /></td>
+          <td class="col-center"><strong>${esc(ac.rank_label)}</strong><span class="sub-caption">${esc(ac.banding_ref)}</span></td>
           <td>
             <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.name)}</button>
-            <span class="sub-caption">${esc(ac.banding_ref)}｜置信度：${esc(ac.confidence)}</span>
+            <span class="sub-caption">${esc(s.subzone)}｜${esc(s.moi)}</span>
           </td>
           <td class="col-center">
-            <span class="badge ${fundingBadgeClass(s.funding_type)}">${esc(fundingGroup(s.funding_type))}</span>
-            <div style="margin-top:4px;"><span class="badge ${tierBadgeClass(ac.tier)}">${esc(ac.tier || "未評級")}</span></div>
+            <span class="badge ${fundCls(s.funding_type)}">${esc(fundGrp(s.funding_type))}</span>
+            <div style="margin-top:3px;"><span class="badge ${tierCls(ac.tier)}">${esc(ac.tier.replace("暫不列硬排名", "未評級"))}</span></div>
           </td>
-          <td>
-            <div>${esc(s.moi)}</div>
-            <span class="sub-caption">${esc(s.track)}</span>
-          </td>
-          <td class="col-right"><strong>${ac.score_total != null ? ac.score_total : "—"}</strong></td>
-          <td class="col-right"><span class="dim-mini">${esc(dimTxt)}</span></td>
-          <td>
-            <div><strong>門檻：</strong>${esc(mt.dse_332a2 || "—")}</div>
-            <div style="margin-top:3px;color:#334155;"><strong>學士：</strong>${esc(mt.degree_rate || "—")}</div>
-          </td>
-          <td>
-            <div>${esc(mt.elite_highlights || ac.positioning)}</div>
-          </td>
-          <td class="col-center"><strong>${s.eca.domain_total}</strong><span class="sub-caption">/ 30</span></td>
+          <td>${scoreBar}</td>
+          <td><strong>${esc(kn.dse_332a2_lbl)}</strong></td>
+          <td><strong>${esc(kn.degree_lbl)}</strong></td>
+          <td><div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div></td>
+          <td class="col-center" style="white-space:nowrap;"><strong>${s.eca.domain_total}</strong>/30</td>
         </tr>`;
       })
       .join("");
 
-    // Dual track table
     document.getElementById("dual-track-tbody").innerHTML = DATA.dual_track
-      .map(
-        (d) => `<tr class="clickable-row" data-row-sid="${d.sid}">
-          <td><button type="button" class="school-name-btn" data-open-dossier="${d.sid}">${esc(d.sid)} ${esc(d.name)}</button></td>
-          <td>${esc(d.structure)}</td>
-          <td>${esc(d.intl_track)}</td>
-          <td>${esc(d.dse_track)}</td>
-          <td>${esc(d.combined_outcomes)}</td>
-          <td>${esc(d.selection_key)}</td>
-          <td class="col-center"><strong>${esc(d.overall_rank)}</strong><span class="sub-caption">純DSE：${esc(d.pure_dse_rank)}</span></td>
-        </tr>`
-      )
+      .map((d) => `<tr class="clickable-row" data-row-sid="${d.sid}">
+        <td><button type="button" class="school-name-btn" data-open-dossier="${d.sid}">${esc(d.sid)} ${esc(d.name)}</button></td>
+        <td>${esc(d.structure)}</td><td>${esc(d.intl_track)}</td><td>${esc(d.dse_track)}</td>
+        <td>${esc(d.combined_outcomes)}</td><td>${esc(d.selection_key)}</td>
+        <td class="col-center"><strong>${esc(d.overall_rank)}</strong><span class="sub-caption">純DSE ${esc(d.pure_dse_rank)}</span></td>
+      </tr>`)
       .join("");
   }
 
-  // ==================== TAB 3: SIX ECA DOMAINS ====================
-  function renderECA() {
-    const q = document.getElementById("eca-search").value.trim().toLowerCase();
-    const fFund = document.getElementById("eca-filter-funding").value;
-    const area = document.getElementById("eca-content-area");
+  function renderDseMetricChart(list) {
+    const m = STATE.dseMetric;
+    let items = [], bench = null, benchLbl = "", unit = "", maxV = 100;
 
-    const filtered = SCHOOLS.filter((s) => {
-      if (!matchFunding(s, fFund)) return false;
-      if (q) {
-        const hay = `${s.sid} ${s.name} ${Object.values(s.eca.six_domains).join(" ")} ${s.eca.flagship_strengths.join(" ")} ${s.eca.strategic_shift_2627}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+    if (m === "total") {
+      items = list.filter((s) => s.academic.score_total != null).map((s) => ({ s, val: s.academic.score_total, lbl: `${s.academic.score_total} 分` }));
+      maxV = 100;
+    } else if (m === "332a2") {
+      items = list.filter((s) => s.academic.kpi_num.dse_332a2 != null).map((s) => ({ s, val: s.academic.kpi_num.dse_332a2, lbl: s.academic.kpi_num.dse_332a2_lbl }));
+      bench = DATA.meta.hk_bench_332a2;
+      benchLbl = `2026 全港日校 332A2 基準 (${bench}%)`;
+      unit = "%";
+    } else if (m === "degree") {
+      items = list.filter((s) => s.academic.kpi_num.degree != null).map((s) => ({ s, val: s.academic.kpi_num.degree, lbl: s.academic.kpi_num.degree_lbl }));
+      unit = "%";
+    } else {
+      items = list.filter((s) => s.academic.kpi_num.dse_222a2 != null).map((s) => ({ s, val: s.academic.kpi_num.dse_222a2, lbl: `${s.academic.kpi_num.dse_222a2}%` }));
+      bench = DATA.meta.hk_bench_222a2;
+      benchLbl = `2026 全港日校 222A2 基準 (${bench}%)`;
+      unit = "%";
+    }
+    items.sort((a, b) => b.val - a.val);
+
+    if (!items.length) {
+      document.getElementById("dse-metric-chart").innerHTML = `<p class="sub-caption" style="padding:12px;">目前篩選範圍內，未有學校於 2026 公開此項精確百分比數值。</p>`;
+      return;
+    }
+
+    const W = 1080, rowH = 28, padL = 185, padR = 195, padT = bench != null ? 30 : 12;
+    const H = padT + items.length * rowH + 14;
+    const barMax = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:680px;height:auto;display:block;">`;
+    [20, 40, 60, 80, 100].forEach((v) => {
+      const gx = padL + (v / maxV) * barMax;
+      svg += `<line x1="${gx.toFixed(1)}" y1="${padT - 2}" x2="${gx.toFixed(1)}" y2="${H - 8}" stroke="#E6ECF2" stroke-width="1" />`;
     });
 
+    if (bench != null) {
+      const bx = padL + (bench / maxV) * barMax;
+      svg += `<line x1="${bx.toFixed(1)}" y1="${padT - 8}" x2="${bx.toFixed(1)}" y2="${H - 6}" stroke="#7E2231" stroke-width="1.6" stroke-dasharray="5,3" opacity="0.85" />`;
+      svg += `<text x="${bx.toFixed(1)}" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="#7E2231">${esc(benchLbl)}</text>`;
+    }
+
+    items.forEach((it, i) => {
+      const y = padT + i * rowH;
+      const bw = Math.max(3, (it.val / maxV) * barMax);
+      const col = bench != null && it.val < bench ? "#7E2231" : fundGrp(it.s.funding_type) === "直資" ? "#9C7B38" : "#153154";
+      svg += `<g style="cursor:pointer;" data-open-dossier="${it.s.sid}">
+        <text x="${padL - 8}" y="${y + 17}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)} (${esc(zoneShort(it.s.subzone))})</text>
+        <rect x="${padL}" y="${y + 6}" width="${bw.toFixed(1)}" height="15" fill="${col}" />
+        <text x="${(padL + bw + 7).toFixed(1)}" y="${y + 17}" font-size="11" font-weight="700" fill="#1E293B" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">${esc(it.lbl)}</text>
+      </g>`;
+    });
+    svg += "</svg>";
+    document.getElementById("dse-metric-chart").innerHTML = svg;
+  }
+
+  // ==================== TAB 3: ECA HEATMAP & DOMAINS ====================
+  function renderECA(list) {
+    // Summary bar chart of 5-star flagship counts per domain
+    const W = 1040, H = 98;
+    const colW = W / 6;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border:1px solid #D5DCE6;background:#FCFDFE;">`;
+    DOMAINS.forEach((d, i) => {
+      const c5 = list.filter((s) => s.eca.domain_ratings[d.key] === 5).length;
+      const c4 = list.filter((s) => s.eca.domain_ratings[d.key] === 4).length;
+      const avg = list.length ? (list.reduce((a, s) => a + s.eca.domain_ratings[d.key], 0) / list.length).toFixed(2) : "0";
+      const x = i * colW;
+      const isAct = STATE.ecaDomain === d.key;
+      svg += `<g style="cursor:pointer;" data-pick-domain="${d.key}">`;
+      svg += `<rect x="${x + 4}" y="6" width="${colW - 8}" height="${H - 12}" fill="${isAct ? "#EDF3FA" : "#FFFFFF"}" stroke="${isAct ? "#0B1E36" : "#D5DCE6"}" stroke-width="${isAct ? 1.6 : 1}" />`;
+      svg += `<text x="${x + colW / 2}" y="25" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0B1E36">${esc(d.short)}</text>`;
+      svg += `<text x="${x + colW / 2}" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#0D533B">${c5} 校領軍</text>`;
+      svg += `<text x="${x + colW / 2}" y="64" text-anchor="middle" font-size="10.5" fill="#475569">4分強項 ${c4} 校｜均 ${avg}</text>`;
+      // Mini fill bar at bottom
+      const bw = Math.min(1, c5 / Math.max(1, list.length)) * (colW - 28);
+      svg += `<rect x="${x + 14}" y="74" width="${colW - 28}" height="6" fill="#E6ECF2" />`;
+      svg += `<rect x="${x + 14}" y="74" width="${bw.toFixed(1)}" height="6" fill="#0D533B" />`;
+      svg += `</g>`;
+    });
+    svg += "</svg>";
+    document.getElementById("eca-summary-chart").innerHTML = svg;
+
+    const q = document.getElementById("eca-search").value.trim().toLowerCase();
+    const filtered = list.filter((s) => {
+      if (!q) return true;
+      const hay = `${s.sid} ${s.name} ${s.tagline} ${s.tags.join(" ")} ${Object.values(s.eca.six_domains).join(" ")}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    const area = document.getElementById("eca-content-area");
     if (STATE.ecaDomain === "matrix") {
       const sorted = [...filtered].sort((a, b) => b.eca.domain_total - a.eca.domain_total || a.sid.localeCompare(b.sid));
       area.innerHTML = `
@@ -552,334 +602,396 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th class="col-center" style="width:46px;">比較</th>
-                <th class="col-center" style="width:48px;">編號</th>
-                <th style="min-width:190px;">學校名稱</th>
-                <th class="col-center" style="width:70px;">類別</th>
-                <th class="col-center" style="width:74px;">體育健康</th>
-                <th class="col-center" style="width:74px;">音樂演藝</th>
-                <th class="col-center" style="width:74px;">STEAM</th>
-                <th class="col-center" style="width:74px;">語文文化</th>
-                <th class="col-center" style="width:74px;">領袖服務</th>
-                <th class="col-center" style="width:74px;">境外交流</th>
-                <th class="col-center" style="width:86px;white-space:nowrap;">六域總分</th>
-                <th style="min-width:260px;">最具辨識度之旗艦強項（摘要）</th>
+                <th class="col-center" style="width:44px;">比較</th>
+                <th style="min-width:175px;">學校名稱·社區</th>
+                <th class="col-center" style="width:68px;">體育</th>
+                <th class="col-center" style="width:68px;">音藝</th>
+                <th class="col-center" style="width:68px;">STEAM</th>
+                <th class="col-center" style="width:68px;">語文</th>
+                <th class="col-center" style="width:68px;">領袖</th>
+                <th class="col-center" style="width:68px;">交流</th>
+                <th style="width:110px;">六域總分</th>
+                <th style="min-width:240px;">核心特色標籤</th>
               </tr>
             </thead>
             <tbody>
-              ${sorted
-                .map((s) => {
-                  const r = s.eca.domain_ratings;
-                  return `<tr class="clickable-row" data-row-sid="${s.sid}">
-                    <td class="col-center" onclick="event.stopPropagation()">
-                      <input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} />
-                    </td>
-                    <td class="col-center">${esc(s.sid)}</td>
-                    <td>
-                      <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.name)}</button>
-                      <span class="sub-caption">${esc(s.moi)}｜學業：${esc(fmtRank(s.academic))}</span>
-                    </td>
-                    <td class="col-center"><span class="badge ${fundingBadgeClass(s.funding_type)}">${esc(fundingGroup(s.funding_type))}</span></td>
-                    <td class="col-center">${ratingChip(r.sports)}</td>
-                    <td class="col-center">${ratingChip(r.arts)}</td>
-                    <td class="col-center">${ratingChip(r.steam)}</td>
-                    <td class="col-center">${ratingChip(r.language_culture)}</td>
-                    <td class="col-center">${ratingChip(r.leadership_service)}</td>
-                    <td class="col-center">${ratingChip(r.exchanges)}</td>
-                    <td class="col-center" style="white-space:nowrap;"><strong>${s.eca.domain_total}</strong> / 30</td>
-                    <td>${esc(s.eca.flagship_strengths[0] || "")}</td>
-                  </tr>`;
-                })
-                .join("")}
+              ${sorted.map((s) => {
+                const r = s.eca.domain_ratings;
+                return `<tr class="clickable-row" data-row-sid="${s.sid}">
+                  <td class="col-center" onclick="event.stopPropagation()"><input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} /></td>
+                  <td>
+                    <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.name)}</button>
+                    <span class="sub-caption">${esc(s.subzone)}｜${esc(fundGrp(s.funding_type))}</span>
+                  </td>
+                  <td class="col-center">${ratingChip(r.sports)}</td>
+                  <td class="col-center">${ratingChip(r.arts)}</td>
+                  <td class="col-center">${ratingChip(r.steam)}</td>
+                  <td class="col-center">${ratingChip(r.language_culture)}</td>
+                  <td class="col-center">${ratingChip(r.leadership_service)}</td>
+                  <td class="col-center">${ratingChip(r.exchanges)}</td>
+                  <td><div class="inline-bar-wrap"><div class="inline-bar-track"><div class="inline-bar-fill" style="width:${(s.eca.domain_total / 30) * 100}%"></div></div><span class="inline-bar-val">${s.eca.domain_total}</span></div></td>
+                  <td><div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div></td>
+                </tr>`;
+              }).join("")}
             </tbody>
           </table>
         </div>
       `;
     } else {
       const dom = DOMAINS.find((d) => d.key === STATE.ecaDomain);
-      const sorted = [...filtered].sort(
-        (a, b) => b.eca.domain_ratings[dom.key] - a.eca.domain_ratings[dom.key] || b.eca.domain_total - a.eca.domain_total || a.sid.localeCompare(b.sid)
-      );
-      const c5 = sorted.filter((s) => s.eca.domain_ratings[dom.key] === 5).length;
-      const c4 = sorted.filter((s) => s.eca.domain_ratings[dom.key] === 4).length;
-
-      area.innerHTML = `
-        <div class="summary-strip">
-          <div class="strip-item">專題範疇：<strong>${esc(dom.label)}</strong></div>
-          <div class="strip-item">5 分區內領軍旗艦：<strong>${c5} 校</strong></div>
-          <div class="strip-item">4 分強項發展校：<strong>${c4} 校</strong></div>
-          <div class="strip-item">符合篩選總校數：<strong>${sorted.length} 校</strong></div>
-        </div>
-        <div class="domain-leader-grid">
-          ${sorted
-            .map((s) => {
-              const score = s.eca.domain_ratings[dom.key];
-              return `<article class="domain-card ${score === 5 ? "tier-5" : ""}">
-                <div class="domain-card-head">
-                  <div>
-                    <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.name)}</button>
-                    <span class="sub-caption">${esc(s.funding_type)}｜${esc(s.moi)}｜六域總分 ${s.eca.domain_total}/30</span>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    ${ratingChip(score)}
-                    <button type="button" class="btn btn-secondary btn-sm" data-open-dossier="${s.sid}">檔案</button>
-                  </div>
-                </div>
-                <p>${esc(s.eca.six_domains[dom.textKey])}</p>
-              </article>`;
-            })
-            .join("")}
-        </div>
-      `;
+      const sorted = [...filtered].sort((a, b) => b.eca.domain_ratings[dom.key] - a.eca.domain_ratings[dom.key] || b.eca.domain_total - a.eca.domain_total || a.sid.localeCompare(b.sid));
+      area.innerHTML = `<div class="compact-school-list">
+        ${sorted.map((s) => {
+          const sc = s.eca.domain_ratings[dom.key];
+          return `<div class="compact-row-card ${sc === 5 ? "tier-5" : ""}">
+            <div class="compact-row-top">
+              <div class="compact-row-left">
+                ${ratingChip(sc)}
+                <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.name)}</button>
+                <span class="badge ${fundCls(s.funding_type)}">${esc(fundGrp(s.funding_type))}</span>
+                <span class="sub-caption" style="display:inline;">${esc(s.subzone)}｜${esc(s.tagline)}</span>
+              </div>
+              <div class="compact-row-right">
+                <div class="tag-row">${s.tags.slice(0, 3).map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>
+                <button type="button" class="btn btn-secondary btn-sm" data-open-dossier="${s.sid}">完整檔案</button>
+              </div>
+            </div>
+            <details class="inline-details">
+              <summary>展開「${esc(dom.label)}」實證文字</summary>
+              <div class="inline-details-body">${esc(s.eca.six_domains[dom.textKey])}</div>
+            </details>
+          </div>`;
+        }).join("")}
+      </div>`;
     }
   }
 
-  // ==================== TAB 4: FINANCE ====================
-  function renderFinanceChart() {
-    const mode = document.getElementById("fin-chart-mode").value;
-    let items = SCHOOLS.map((s) => {
+  // ==================== TAB 4: FINANCE CHARTS ====================
+  function renderFinance(list) {
+    renderFinanceMainChart(list);
+    renderFinanceMixChart(list);
+    renderEslasgChart(list);
+    renderFinanceTable(list);
+  }
+
+  function renderFinanceMainChart(list) {
+    const mode = STATE.finMode;
+    let items = list.map((s) => {
       const f = s.finance;
       const yoy = f.actual_2526_total && f.budget_2627_total ? ((f.budget_2627_total - f.actual_2526_total) / f.actual_2526_total) * 100 : null;
-      return {
-        sid: s.sid,
-        name: s.name,
-        a25: f.actual_2526_total,
-        b26: f.budget_2627_total,
-        nl25: f.actual_2526_nonlocal_combined,
-        yoy,
-      };
+      return { s, a25: f.actual_2526_total, b26: f.budget_2627_total, yoy };
     });
+    if (mode === "budget2627") items = items.filter((x) => x.b26 != null).sort((a, b) => b.b26 - a.b26);
+    else if (mode === "actual2526") items = items.filter((x) => x.a25 != null).sort((a, b) => b.a25 - a.a25);
+    else items = items.filter((x) => x.yoy != null).sort((a, b) => b.yoy - a.yoy);
 
-    if (mode === "budget2627") {
-      items = items.filter((x) => x.b26 != null).sort((a, b) => b.b26 - a.b26);
-    } else if (mode === "actual2526") {
-      items = items.filter((x) => x.a25 != null).sort((a, b) => b.a25 - a.a25);
-    } else if (mode === "nonlocal2526") {
-      items = items.filter((x) => x.nl25 != null && x.nl25 > 0).sort((a, b) => b.nl25 - a.nl25);
-    } else {
-      items = items.filter((x) => x.yoy != null).sort((a, b) => b.yoy - a.yoy);
+    if (!items.length) {
+      document.getElementById("fin-chart-container").innerHTML = `<p class="sub-caption">目前範圍無已公開財政數據。</p>`;
+      return;
     }
 
-    const rowH = mode === "budget2627" || mode === "actual2526" ? 38 : 28;
-    const W = 1120;
-    const padL = 235, padR = 140, padT = 34, padB = 22;
+    const rowH = mode === "yoy" ? 26 : 36;
+    const W = 1100, padL = 175, padR = 145, padT = 30, padB = 14;
     const H = padT + items.length * rowH + padB;
+    const barMax = W - padL - padR;
 
-    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:740px;height:auto;display:block;">`;
-
-    if (mode === "budget2627" || mode === "actual2526") {
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:700px;height:auto;display:block;">`;
+    if (mode !== "yoy") {
       const maxVal = Math.max(...items.map((x) => Math.max(x.a25 || 0, x.b26 || 0)), 1000000);
-      const sx = (v) => padL + (v / maxVal) * (W - padL - padR);
-
-      // Legend at top
-      svg += `<rect x="${padL}" y="6" width="12" height="10" fill="#153154" /><text x="${padL + 17}" y="15" font-size="11.5" font-weight="600" fill="#1E293B">2025–2026 核實總實支</text>`;
-      svg += `<rect x="${padL + 175}" y="6" width="12" height="10" fill="#9C7B38" /><text x="${padL + 192}" y="15" font-size="11.5" font-weight="600" fill="#1E293B">2026–2027 預算總額</text>`;
-
+      svg += `<rect x="${padL}" y="5" width="11" height="10" fill="#153154"/><text x="${padL + 16}" y="14" font-size="11" font-weight="600" fill="#1E293B">25–26 核實總實支</text>`;
+      svg += `<rect x="${padL + 145}" y="5" width="11" height="10" fill="#9C7B38"/><text x="${padL + 161}" y="14" font-size="11" font-weight="600" fill="#1E293B">26–27 預算總額</text>`;
       items.forEach((it, i) => {
         const y = padT + i * rowH;
-        svg += `<g style="cursor:pointer;" data-open-dossier="${it.sid}">`;
-        svg += `<text x="${padL - 10}" y="${y + 19}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.sid)} ${esc(it.name)}</text>`;
+        svg += `<g style="cursor:pointer;" data-open-dossier="${it.s.sid}">`;
+        svg += `<text x="${padL - 8}" y="${y + 19}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)} (${esc(zoneShort(it.s.subzone))})</text>`;
         if (it.a25 != null) {
-          const w1 = Math.max(2, sx(it.a25) - padL);
+          const w1 = Math.max(2, (it.a25 / maxVal) * barMax);
           svg += `<rect x="${padL}" y="${y + 2}" width="${w1.toFixed(1)}" height="11" fill="#153154" />`;
-          svg += `<text x="${(padL + w1 + 6).toFixed(1)}" y="${y + 11.5}" font-size="10.2" fill="#334155">25/26: ${fmtWan(it.a25)}</text>`;
+          svg += `<text x="${(padL + w1 + 6).toFixed(1)}" y="${y + 11.5}" font-size="10.2" fill="#334155">25/26 ${fmtWan(it.a25)}</text>`;
         }
         if (it.b26 != null) {
-          const w2 = Math.max(2, sx(it.b26) - padL);
-          svg += `<rect x="${padL}" y="${y + 17}" width="${w2.toFixed(1)}" height="11" fill="#9C7B38" />`;
-          svg += `<text x="${(padL + w2 + 6).toFixed(1)}" y="${y + 26.5}" font-size="10.2" font-weight="600" fill="#6E5118">26/27: ${fmtWan(it.b26)}</text>`;
+          const w2 = Math.max(2, (it.b26 / maxVal) * barMax);
+          svg += `<rect x="${padL}" y="${y + 16}" width="${w2.toFixed(1)}" height="11" fill="#9C7B38" />`;
+          svg += `<text x="${(padL + w2 + 6).toFixed(1)}" y="${y + 25.5}" font-size="10.2" font-weight="700" fill="#6E5118">26/27 ${fmtWan(it.b26)}</text>`;
         }
-        svg += `</g>`;
-      });
-    } else if (mode === "nonlocal2526") {
-      const maxVal = Math.max(...items.map((x) => x.nl25 || 0), 100000);
-      const sx = (v) => padL + (v / maxVal) * (W - padL - padR);
-      svg += `<text x="${padL}" y="16" font-size="11.5" font-weight="700" fill="#0B1E36">2025–2026 境外交流總實支（合併 LWL 1.2 ＋ 獨立舊姊妹津貼分帳）</text>`;
-      items.forEach((it, i) => {
-        const y = padT + i * rowH;
-        const w = Math.max(2, sx(it.nl25) - padL);
-        svg += `<g style="cursor:pointer;" data-open-dossier="${it.sid}">`;
-        svg += `<text x="${padL - 10}" y="${y + 15}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.sid)} ${esc(it.name)}</text>`;
-        svg += `<rect x="${padL}" y="${y + 4}" width="${w.toFixed(1)}" height="14" fill="#234770" />`;
-        svg += `<text x="${(padL + w + 6).toFixed(1)}" y="${y + 15}" font-size="10.5" font-weight="600" fill="#1E293B">HK$${fmtHKD(it.nl25, 0)}</text>`;
         svg += `</g>`;
       });
     } else {
-      // YoY % bar chart (cap display bar at 200% so True Light/Logos 1858% doesn't squash everyone else)
       const capPos = 150, capNeg = -50;
-      const zeroX = padL + ((0 - capNeg) / (capPos - capNeg)) * (W - padL - padR);
-      svg += `<text x="${padL}" y="16" font-size="11.5" font-weight="700" fill="#0B1E36">2026–2027 預算較 2025–2026 核實實支按年變動幅度（條寬視覺封頂 +150%，右端標示實際百分比）</text>`;
-      svg += `<line x1="${zeroX.toFixed(1)}" y1="${padT - 4}" x2="${zeroX.toFixed(1)}" y2="${H - padB}" stroke="#334155" stroke-width="1.2" />`;
+      const zeroX = padL + ((0 - capNeg) / (capPos - capNeg)) * barMax;
+      svg += `<text x="${padL}" y="15" font-size="11" font-weight="700" fill="#0B1E36">按年變動 %（條寬視覺封頂 +150%，右端標實際百分比）</text>`;
+      svg += `<line x1="${zeroX.toFixed(1)}" y1="${padT - 4}" x2="${zeroX.toFixed(1)}" y2="${H - 8}" stroke="#334155" stroke-width="1.2" />`;
       items.forEach((it, i) => {
         const y = padT + i * rowH;
         const clamped = Math.max(capNeg, Math.min(capPos, it.yoy));
-        const endX = padL + ((clamped - capNeg) / (capPos - capNeg)) * (W - padL - padR);
-        const bx = Math.min(zeroX, endX);
-        const bw = Math.max(2, Math.abs(endX - zeroX));
+        const endX = padL + ((clamped - capNeg) / (capPos - capNeg)) * barMax;
+        const bx = Math.min(zeroX, endX), bw = Math.max(2, Math.abs(endX - zeroX));
         const col = it.yoy >= 0 ? "#0D533B" : "#7E2231";
-        svg += `<g style="cursor:pointer;" data-open-dossier="${it.sid}">`;
-        svg += `<text x="${padL - 10}" y="${y + 15}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.sid)} ${esc(it.name)}</text>`;
-        svg += `<rect x="${bx.toFixed(1)}" y="${y + 4}" width="${bw.toFixed(1)}" height="14" fill="${col}" />`;
-        const lblX = it.yoy >= 0 ? endX + 6 : bx - 6;
-        const anchor = it.yoy >= 0 ? "start" : "end";
-        svg += `<text x="${lblX.toFixed(1)}" y="${y + 15}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="${col}">${it.yoy >= 0 ? "+" : ""}${it.yoy.toFixed(1)}%</text>`;
-        svg += `</g>`;
+        svg += `<g style="cursor:pointer;" data-open-dossier="${it.s.sid}">
+          <text x="${padL - 8}" y="${y + 16}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)}</text>
+          <rect x="${bx.toFixed(1)}" y="${y + 5}" width="${bw.toFixed(1)}" height="13" fill="${col}" />
+          <text x="${(it.yoy >= 0 ? endX + 6 : bx - 6).toFixed(1)}" y="${y + 16}" text-anchor="${it.yoy >= 0 ? "start" : "end"}" font-size="10.5" font-weight="700" fill="${col}">${it.yoy >= 0 ? "+" : ""}${it.yoy.toFixed(1)}%</text>
+        </g>`;
       });
     }
-
     svg += "</svg>";
     document.getElementById("fin-chart-container").innerHTML = svg;
   }
 
-  function renderFinanceTable() {
-    const q = document.getElementById("fin-search").value.trim().toLowerCase();
-    const fFund = document.getElementById("fin-filter-funding").value;
-    const fStat = document.getElementById("fin-filter-status").value;
+  function renderFinanceMixChart(list) {
+    const items = list
+      .filter((s) => s.finance.actual_2526_total != null && s.finance.actual_2526_total > 0)
+      .map((s) => {
+        const f = s.finance;
+        const tot = f.actual_2526_total;
+        const pLoc = ((f.actual_2526_local || 0) / tot) * 100;
+        const pNl = ((f.actual_2526_nonlocal_combined || 0) / tot) * 100;
+        const pOth = Math.max(0, 100 - pLoc - pNl);
+        return { s, pLoc, pNl, pOth };
+      })
+      .sort((a, b) => b.pNl - a.pNl);
 
-    const list = SCHOOLS.filter((s) => {
-      if (!matchFunding(s, fFund)) return false;
+    if (!items.length) {
+      document.getElementById("fin-mix-chart").innerHTML = `<p class="sub-caption">無 25–26 結構數據。</p>`;
+      return;
+    }
+    const W = 540, rowH = 23, padL = 115, padR = 64, padT = 28;
+    const H = padT + items.length * rowH + 10;
+    const barMax = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:420px;height:auto;display:block;">`;
+    svg += `<rect x="${padL}" y="5" width="10" height="9" fill="#153154"/><text x="${padL + 14}" y="13" font-size="10.5" fill="#1E293B">本地 1.1</text>`;
+    svg += `<rect x="${padL + 78}" y="5" width="10" height="9" fill="#9C7B38"/><text x="${padL + 92}" y="13" font-size="10.5" fill="#1E293B">境外＋舊姊妹</text>`;
+    svg += `<rect x="${padL + 180}" y="5" width="10" height="9" fill="#94A3B8"/><text x="${padL + 194}" y="13" font-size="10.5" fill="#1E293B">設備/總帳差額</text>`;
+
+    items.forEach((it, i) => {
+      const y = padT + i * rowH;
+      const wL = (it.pLoc / 100) * barMax;
+      const wN = (it.pNl / 100) * barMax;
+      const wO = (it.pOth / 100) * barMax;
+      svg += `<g style="cursor:pointer;" data-open-dossier="${it.s.sid}">
+        <text x="${padL - 7}" y="${y + 15}" text-anchor="end" font-size="11" font-weight="600" fill="#0B1E36">${esc(it.s.sid)} ${esc(it.s.short_name)}</text>
+        <rect x="${padL}" y="${y + 4}" width="${wL.toFixed(1)}" height="13" fill="#153154" />
+        <rect x="${(padL + wL).toFixed(1)}" y="${y + 4}" width="${wN.toFixed(1)}" height="13" fill="#9C7B38" />
+        ${wO > 0.5 ? `<rect x="${(padL + wL + wN).toFixed(1)}" y="${y + 4}" width="${wO.toFixed(1)}" height="13" fill="#94A3B8" />` : ""}
+        <text x="${padL + barMax + 6}" y="${y + 15}" font-size="10.5" font-weight="700" fill="#6E5118">境 ${Math.round(it.pNl)}%</text>
+      </g>`;
+    });
+    svg += "</svg>";
+    document.getElementById("fin-mix-chart").innerHTML = svg;
+  }
+
+  function renderEslasgChart(list) {
+    const items = list
+      .filter((s) => s.finance.eslasg_2627_num != null)
+      .sort((a, b) => b.finance.eslasg_2627_num - a.finance.eslasg_2627_num);
+
+    if (!items.length) {
+      document.getElementById("fin-eslasg-chart").innerHTML = `<p class="sub-caption">目前篩選範圍內尚未有校公開 26/27 ESLASG。</p>`;
+      return;
+    }
+    const maxV = Math.max(...items.map((s) => s.finance.eslasg_2627_num), 250000);
+    const W = 540, rowH = 26, padL = 115, padR = 86, padT = 10;
+    const H = padT + items.length * rowH + 10;
+    const barMax = W - padL - padR;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:420px;height:auto;display:block;">`;
+    items.forEach((s, i) => {
+      const y = padT + i * rowH;
+      const v = s.finance.eslasg_2627_num;
+      const bw = Math.max(3, (v / maxV) * barMax);
+      svg += `<g style="cursor:pointer;" data-open-dossier="${s.sid}">
+        <text x="${padL - 7}" y="${y + 16}" text-anchor="end" font-size="11" font-weight="600" fill="#0B1E36">${esc(s.sid)} ${esc(s.short_name)}</text>
+        <rect x="${padL}" y="${y + 5}" width="${bw.toFixed(1)}" height="14" fill="#0D533B" />
+        <text x="${(padL + bw + 6).toFixed(1)}" y="${y + 16}" font-size="10.5" font-weight="700" fill="#0D533B">HK$${fmtHKD(v, 0)}</text>
+      </g>`;
+    });
+    svg += "</svg>";
+    document.getElementById("fin-eslasg-chart").innerHTML = svg;
+  }
+
+  function renderFinanceTable(list) {
+    const q = document.getElementById("fin-search").value.trim().toLowerCase();
+    const fStat = document.getElementById("fin-filter-status").value;
+    const rows = list.filter((s) => {
       if (fStat === "both" && !(s.doc_badge_2526 === "完備" && s.doc_badge_2627 === "完備")) return false;
       if (fStat === "partial" && !(s.doc_badge_2526 === "部分公開" || s.doc_badge_2627 === "部分公開")) return false;
       if (fStat === "missing" && !(s.doc_badge_2526 === "尚未上載" && s.doc_badge_2627 === "尚未上載")) return false;
-      if (q) {
-        const f = s.finance;
-        const hay = `${s.sid} ${s.name} ${f.actual_2526_note} ${f.budget_2627_note} ${Object.values(f.other_grants).join(" ")}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !`${s.sid} ${s.name} ${s.finance.actual_2526_note} ${s.finance.budget_2627_note}`.toLowerCase().includes(q)) return false;
       return true;
     });
 
-    let sum25 = 0, sum25L = 0, sum25N = 0, sum26 = 0, sumESL = 0;
-
-    document.getElementById("fin-table-body").innerHTML = list
+    let s25 = 0, s25L = 0, s25N = 0, s26 = 0, sESL = 0;
+    document.getElementById("fin-table-body").innerHTML = rows
       .map((s) => {
         const f = s.finance;
-        if (f.actual_2526_total != null) sum25 += f.actual_2526_total;
-        if (f.actual_2526_local != null) sum25L += f.actual_2526_local;
-        if (f.actual_2526_nonlocal_combined != null) sum25N += f.actual_2526_nonlocal_combined;
-        if (f.budget_2627_total != null) sum26 += f.budget_2627_total;
-        if (f.eslasg_2627_num != null) sumESL += f.eslasg_2627_num;
-
-        let yoyHtml = "—";
+        if (f.actual_2526_total != null) s25 += f.actual_2526_total;
+        if (f.actual_2526_local != null) s25L += f.actual_2526_local;
+        if (f.actual_2526_nonlocal_combined != null) s25N += f.actual_2526_nonlocal_combined;
+        if (f.budget_2627_total != null) s26 += f.budget_2627_total;
+        if (f.eslasg_2627_num != null) sESL += f.eslasg_2627_num;
+        let yoy = "—";
         if (f.actual_2526_total && f.budget_2627_total) {
-          const pct = ((f.budget_2627_total - f.actual_2526_total) / f.actual_2526_total) * 100;
-          yoyHtml = `<span class="${pct >= 0 ? "yoy-pos" : "yoy-neg"}">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</span>`;
+          const p = ((f.budget_2627_total - f.actual_2526_total) / f.actual_2526_total) * 100;
+          yoy = `<span class="${p >= 0 ? "yoy-pos" : "yoy-neg"}">${p >= 0 ? "+" : ""}${p.toFixed(1)}%</span>`;
         }
-
         return `<tr class="clickable-row" data-row-sid="${s.sid}">
           <td class="col-center">${esc(s.sid)}</td>
-          <td>
-            <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.name)}</button>
-            <span class="sub-caption">${esc(s.funding_type)}</span>
-          </td>
-          <td class="col-center"><span class="badge ${docBadgeClass(s.doc_badge_2526)}">${esc(s.doc_badge_2526)}</span></td>
-          <td class="col-center"><span class="badge ${docBadgeClass(s.doc_badge_2627)}">${esc(s.doc_badge_2627)}</span></td>
+          <td><button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.name)}</button><span class="sub-caption">${esc(s.subzone)}</span></td>
+          <td class="col-center"><span class="badge ${docCls(s.doc_badge_2526)}">${esc(s.doc_badge_2526)}</span></td>
+          <td class="col-center"><span class="badge ${docCls(s.doc_badge_2627)}">${esc(s.doc_badge_2627)}</span></td>
           <td class="col-right"><strong>${fmtHKD(f.actual_2526_total, 2)}</strong></td>
           <td class="col-right">${fmtHKD(f.actual_2526_local, 0)}</td>
           <td class="col-right">${fmtHKD(f.actual_2526_nonlocal_combined, 0)}</td>
           <td class="col-right"><strong>${fmtHKD(f.budget_2627_total, 2)}</strong></td>
-          <td class="col-right">${yoyHtml}</td>
+          <td class="col-right">${yoy}</td>
           <td class="col-right">${fmtHKD(f.eslasg_2627_num, 0)}</td>
-          <td>
-            <div style="font-size:11.5px;color:#334155;">${esc(f.other_grants.mvpa60.slice(0, 95))}${f.other_grants.mvpa60.length > 95 ? "…" : ""}</div>
-          </td>
         </tr>`;
       })
       .join("");
 
-    document.getElementById("fin-summary-tfoot").innerHTML = `
-      <tr>
-        <td colspan="4">篩選結果合計（共 ${list.length} 校，僅計已公開數值）</td>
-        <td class="col-right">${fmtHKD(sum25, 2)}</td>
-        <td class="col-right">${fmtHKD(sum25L, 0)}</td>
-        <td class="col-right">${fmtHKD(sum25N, 0)}</td>
-        <td class="col-right">${fmtHKD(sum26, 2)}</td>
-        <td class="col-right">—</td>
-        <td class="col-right">${fmtHKD(sumESL, 0)}</td>
-        <td>點選任何學校可閱讀完整去重核帳說明與全套津貼</td>
-      </tr>
-    `;
+    document.getElementById("fin-summary-tfoot").innerHTML = `<tr>
+      <td colspan="4">合計（${rows.length} 校，僅計已公開數值）</td>
+      <td class="col-right">${fmtHKD(s25, 2)}</td>
+      <td class="col-right">${fmtHKD(s25L, 0)}</td>
+      <td class="col-right">${fmtHKD(s25N, 0)}</td>
+      <td class="col-right">${fmtHKD(s26, 2)}</td>
+      <td class="col-right">—</td>
+      <td class="col-right">${fmtHKD(sESL, 0)}</td>
+    </tr>`;
   }
 
   // ==================== TAB 5: EXCHANGES ====================
-  function renderExchanges() {
+  function renderExchanges(list) {
+    const regNames = ["大灣區及廣東", "京津長三角及北方", "中西部及華南省市", "海外及亞太歐美"];
+    const regCols = ["#153154", "#234770", "#4F7CAC", "#9C7B38"];
+    const W1 = 520, rH = 42, pL = 132, pR = 72, pT = 10;
+    const H1 = pT + regNames.length * rH + 8;
+    const bMax = W1 - pL - pR;
+    const denom = Math.max(1, list.length);
+
+    let svg1 = `<svg viewBox="0 0 ${W1} ${H1}" style="width:100%;height:auto;display:block;">`;
+    regNames.forEach((rn, i) => {
+      const cnt = list.filter((s) => s.exchanges.regions.includes(rn)).length;
+      const bw = Math.max(2, (cnt / denom) * bMax);
+      const y = pT + i * rH;
+      const act = STATE.exRegion === rn;
+      svg1 += `<g style="cursor:pointer;" data-pick-region="${esc(rn)}">
+        ${act ? `<rect x="2" y="${y}" width="${W1 - 4}" height="${rH - 4}" fill="#EDF3FA" stroke="#0B1E36" />` : ""}
+        <text x="${pL - 8}" y="${y + 23}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0B1E36">${esc(rn)}</text>
+        <rect x="${pL}" y="${y + 10}" width="${bMax}" height="16" fill="#E6ECF2" />
+        <rect x="${pL}" y="${y + 10}" width="${bw.toFixed(1)}" height="16" fill="${regCols[i]}" />
+        <text x="${pL + bMax + 8}" y="${y + 23}" font-size="11.5" font-weight="700" fill="#0B1E36">${cnt} 校</text>
+      </g>`;
+    });
+    svg1 += "</svg>";
+    document.getElementById("ex-region-chart").innerHTML = svg1;
+
+    // Sister school count chart
+    const sisRanked = [...list].filter((s) => s.exchanges.sister_count > 0).sort((a, b) => b.exchanges.sister_count - a.exchanges.sister_count || a.sid.localeCompare(b.sid));
+    const W2 = 540, rH2 = 22, pL2 = 115, pR2 = 54, pT2 = 8;
+    const H2 = pT2 + sisRanked.length * rH2 + 8;
+    const maxSis = Math.max(...sisRanked.map((s) => s.exchanges.sister_count), 8);
+    let svg2 = `<svg viewBox="0 0 ${W2} ${H2}" style="width:100%;min-width:380px;height:auto;display:block;">`;
+    sisRanked.forEach((s, i) => {
+      const y = pT2 + i * rH2;
+      const bw = Math.max(4, (s.exchanges.sister_count / maxSis) * (W2 - pL2 - pR2));
+      svg2 += `<g style="cursor:pointer;" data-open-dossier="${s.sid}">
+        <text x="${pL2 - 7}" y="${y + 14}" text-anchor="end" font-size="11" font-weight="600" fill="#0B1E36">${esc(s.sid)} ${esc(s.short_name)}</text>
+        <rect x="${pL2}" y="${y + 4}" width="${bw.toFixed(1)}" height="12" fill="${s.exchanges.sister_count >= 5 ? "#0B1E36" : "#4F7CAC"}" />
+        <text x="${(pL2 + bw + 6).toFixed(1)}" y="${y + 14}" font-size="10.5" font-weight="700" fill="#0B1E36">${s.exchanges.sister_count} 所</text>
+      </g>`;
+    });
+    svg2 += "</svg>";
+    document.getElementById("ex-sister-chart").innerHTML = svg2;
+
+    // Compact scannable exchange list (text hidden inside <details>)
     const q = document.getElementById("ex-search").value.trim().toLowerCase();
     const fReg = document.getElementById("ex-filter-region").value;
-
-    const list = SCHOOLS.filter((s) => {
+    const rows = list.filter((s) => {
       if (fReg !== "all" && !s.exchanges.regions.includes(fReg)) return false;
-      if (q) {
-        const hay = `${s.sid} ${s.name} ${s.exchanges.sister_schools.join(" ")} ${s.exchanges.exchanges_2526.join(" ")} ${s.exchanges.exchanges_2627.join(" ")}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !`${s.sid} ${s.name} ${s.exchanges.sister_schools.join(" ")} ${s.exchanges.exchanges_2526.join(" ")} ${s.exchanges.exchanges_2627.join(" ")}`.toLowerCase().includes(q)) return false;
       return true;
-    });
+    }).sort((a, b) => b.eca.domain_ratings.exchanges - a.eca.domain_ratings.exchanges || b.exchanges.sister_count - a.exchanges.sister_count);
 
-    const sisSum = list.reduce((acc, s) => acc + s.exchanges.sister_count, 0);
-    const overseasCount = list.filter((s) => s.exchanges.regions.includes("海外及亞太歐美")).length;
+    document.getElementById("ex-count-label").textContent = `${rows.length} 校｜${rows.reduce((a, s) => a + s.exchanges.sister_count, 0)} 所次姊妹校`;
 
-    document.getElementById("ex-summary-strip").innerHTML = `
-      <div class="strip-item">符合條件學校：<strong>${list.length} 所</strong></div>
-      <div class="strip-item">已具名姊妹學校：<strong>${sisSum} 所次</strong></div>
-      <div class="strip-item">具海外（歐美澳紐日韓星等）交流紀錄：<strong>${overseasCount} 校</strong></div>
-    `;
-
-    document.getElementById("ex-table-body").innerHTML = list
+    document.getElementById("ex-compact-list").innerHTML = rows
       .map((s) => {
         const ex = s.exchanges;
-        const sisHtml = ex.sister_schools.length
-          ? `<ul class="compact-list">${ex.sister_schools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
-          : `<span class="sub-caption">官網文件未具名列出</span>`;
-        const e25Html = `<ul class="compact-list">${ex.exchanges_2526.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
-        const e26Html = `<ul class="compact-list">${ex.exchanges_2627.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
-
-        return `<tr class="clickable-row" data-row-sid="${s.sid}">
-          <td class="col-center">${esc(s.sid)}</td>
-          <td>
-            <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.name)}</button>
-            <span class="sub-caption">${esc(s.funding_type)}｜${ex.regions.map((r) => esc(r)).join(" · ")}</span>
-          </td>
-          <td class="col-center">${ratingChip(s.eca.domain_ratings.exchanges)}</td>
-          <td class="col-center"><strong>${ex.sister_count}</strong></td>
-          <td>${sisHtml}</td>
-          <td>${e25Html}</td>
-          <td>${e26Html}</td>
-        </tr>`;
+        return `<div class="compact-row-card ${s.eca.domain_ratings.exchanges === 5 ? "tier-5" : ""}">
+          <div class="compact-row-top">
+            <div class="compact-row-left">
+              ${ratingChip(s.eca.domain_ratings.exchanges)}
+              <button type="button" class="school-name-btn" data-open-dossier="${s.sid}">${esc(s.sid)} ${esc(s.name)}</button>
+              <span class="badge badge-tier2">姊妹校 ${ex.sister_count} 所</span>
+              <span class="sub-caption" style="display:inline;">25/26 境外 ${fmtWan(s.finance.actual_2526_nonlocal_combined)} · 26/27 境外 ${fmtWan(s.finance.budget_2627_nonlocal)}</span>
+            </div>
+            <div class="compact-row-right">
+              <div class="tag-row">${ex.regions.map((r) => `<span class="tag-chip">${esc(r)}</span>`).join("")}</div>
+            </div>
+          </div>
+          <details class="inline-details">
+            <summary>展開姊妹學校名單（${ex.sister_count}所）與 25–27 交流行程</summary>
+            <div class="inline-details-body">
+              <div class="kv-grid">
+                <div class="kv-box">
+                  <h5>已具名姊妹學校</h5>
+                  ${ex.sister_schools.length ? `<ul class="compact-list">${ex.sister_schools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>官網公開文件未具名列出。</p>"}
+                </div>
+                <div class="kv-box">
+                  <h5>25–26 實錄 ＆ 26–27 規劃</h5>
+                  <ul class="compact-list">${ex.exchanges_2526.map((x) => `<li><b>[25/26]</b> ${esc(x)}</li>`).join("")}${ex.exchanges_2627.map((x) => `<li><b>[26/27]</b> ${esc(x)}</li>`).join("")}</ul>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>`;
       })
       .join("");
   }
 
-  // ==================== TAB 6: PROFILES ====================
-  function renderProfiles() {
+  // ==================== TAB 6: GUIDE, PROFILES & AUDIT ====================
+  function renderGuideAndProfiles(list) {
+    // Talent tabs
+    document.getElementById("talent-tabs").innerHTML = DATA.talent_profiles
+      .map((tp) => `<button type="button" class="talent-tab-btn ${tp.id === STATE.talentId ? "active" : ""}" data-talent-id="${tp.id}">${esc(tp.title)}</button>`)
+      .join("");
+    const tp = DATA.talent_profiles.find((x) => x.id === STATE.talentId) || DATA.talent_profiles[0];
+    document.getElementById("talent-detail-panel").innerHTML = `
+      <div style="font-size:12.5px;color:#475569;margin-bottom:6px;">${esc(tp.summary)}</div>
+      <details class="inline-details" style="margin-bottom:10px;">
+        <summary>展開選校策略文字建議</summary>
+        <div class="inline-details-body">${esc(tp.guidance)}</div>
+      </details>
+      <div class="talent-school-grid">
+        ${tp.school_ids.map((sid) => {
+          const s = SCHOOL_MAP[sid];
+          return `<div class="talent-school-item" data-open-dossier="${sid}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+              <strong style="color:#0B1E36;font-size:13px;">${esc(s.sid)} ${esc(s.name)}</strong>
+              <span class="badge ${fundCls(s.funding_type)}">${esc(zoneShort(s.subzone))}</span>
+            </div>
+            <div style="font-size:11.5px;color:#475569;margin-bottom:6px;">學業：${esc(fmtRank(s.academic))}｜課外：${s.eca.domain_total}/30｜26/27：${fmtWan(s.finance.budget_2627_total)}</div>
+            <div class="tag-row">${s.tags.slice(0, 3).map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+
+    // Compact visual profile cards
     const q = document.getElementById("prof-search").value.trim().toLowerCase();
-    const fFund = document.getElementById("prof-filter-funding").value;
-    const fTier = document.getElementById("prof-filter-tier").value;
     const sortBy = document.getElementById("prof-sort").value;
-
-    let list = SCHOOLS.filter((s) => {
-      if (!matchFunding(s, fFund)) return false;
-      if (fTier !== "all") {
-        if (fTier === "未評級") {
-          if (s.academic.score_total != null) return false;
-        } else if (!s.academic.tier.includes(fTier)) return false;
-      }
-      if (q) {
-        const hay = `${s.sid} ${s.name} ${s.en_name} ${s.eca.flagship_strengths.join(" ")} ${s.exchanges.sister_schools.join(" ")} ${s.academic.positioning}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    list.sort((a, b) => {
+    let cards = list.filter((s) => !q || `${s.sid} ${s.name} ${s.subzone} ${s.address} ${s.tagline} ${s.tags.join(" ")} ${s.langs.join(" ")}`.toLowerCase().includes(q));
+    cards.sort((a, b) => {
       if (sortBy === "rank") return (a.academic.rank_num || 99) - (b.academic.rank_num || 99);
       if (sortBy === "eca_desc") return b.eca.domain_total - a.eca.domain_total || a.sid.localeCompare(b.sid);
       if (sortBy === "budget_desc") return (b.finance.budget_2627_total ?? -1) - (a.finance.budget_2627_total ?? -1);
       return a.sid.localeCompare(b.sid);
     });
+    document.getElementById("prof-count-label").textContent = `${cards.length} 校`;
 
-    document.getElementById("prof-count-label").textContent = `顯示 ${list.length} / ${SCHOOLS.length} 所中學`;
-
-    document.getElementById("prof-grid").innerHTML = list
+    document.getElementById("prof-grid").innerHTML = cards
       .map((s) => {
         const r = s.eca.domain_ratings;
         const ac = s.academic;
@@ -888,14 +1000,9 @@
             <div class="profile-head-row">
               <div>
                 <h3 class="profile-name">${esc(s.sid)}. ${esc(s.name)}</h3>
-                <div class="profile-en">${esc(s.en_name)}</div>
+                <div class="profile-sub">${esc(s.subzone)} · ${esc(s.address)}</div>
               </div>
-              <span class="badge ${tierBadgeClass(ac.tier)}">${ac.rank_num ? `第 ${ac.rank_num} 位` : "未評級"}</span>
-            </div>
-            <div class="profile-badges">
-              <span class="badge ${fundingBadgeClass(s.funding_type)}">${esc(s.funding_type)}</span>
-              <span class="badge badge-tier3">${esc(s.moi)}</span>
-              <span class="badge ${docBadgeClass(s.doc_badge_2526)}">25/26:${esc(s.doc_badge_2526)}</span>
+              <span class="badge ${tierCls(ac.tier)}">${esc(fmtRank(ac))}</span>
             </div>
           </div>
           <div class="profile-card-body">
@@ -907,69 +1014,24 @@
             <div class="profile-domains-mini">
               ${DOMAINS.map((d) => `<div class="d-mini r-${r[d.key]}">${d.short.slice(0, 2)}<b>${r[d.key]}</b></div>`).join("")}
             </div>
-            <ul class="profile-highlights">
-              ${s.eca.flagship_strengths.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join("")}
-            </ul>
+            <div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>
           </div>
           <div class="profile-card-footer">
-            <label class="compare-check">
-              <input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} />
-              加入並排比較
-            </label>
-            <button type="button" class="btn btn-primary btn-sm" data-open-dossier="${s.sid}">檢視完整檔案</button>
+            <label class="compare-check"><input type="checkbox" data-compare-cb="${s.sid}" ${STATE.compareIds.includes(s.sid) ? "checked" : ""} />並排比較</label>
+            <button type="button" class="btn btn-primary btn-sm" data-open-dossier="${s.sid}">圖表檔案</button>
           </div>
         </article>`;
       })
       .join("");
-  }
-
-  // ==================== TAB 7: GUIDE & AUDIT ====================
-  function renderGuideAndAudit() {
-    // Talent tabs
-    const tTabs = document.getElementById("talent-tabs");
-    tTabs.innerHTML = DATA.talent_profiles
-      .map(
-        (tp) => `<button type="button" class="talent-tab-btn ${tp.id === STATE.talentId ? "active" : ""}" data-talent-id="${tp.id}">${esc(tp.title)}</button>`
-      )
-      .join("");
-
-    const activeTp = DATA.talent_profiles.find((x) => x.id === STATE.talentId) || DATA.talent_profiles[0];
-    document.getElementById("talent-detail-panel").innerHTML = `
-      <h3 class="section-title" style="font-size:16px;">${esc(activeTp.title)}</h3>
-      <p style="margin:4px 0 0;font-size:12.5px;color:#475569;">${esc(activeTp.summary)}</p>
-      <p class="talent-guidance"><strong>實證選校建議：</strong>${esc(activeTp.guidance)}</p>
-      <div class="talent-school-grid">
-        ${activeTp.school_ids
-          .map((sid) => {
-            const s = SCHOOL_MAP[sid];
-            return `<div class="talent-school-item" data-open-dossier="${sid}">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
-                <strong style="color:#0B1E36;font-size:13px;">${esc(s.sid)} ${esc(s.name)}</strong>
-                <span class="badge ${fundingBadgeClass(s.funding_type)}">${esc(fundingGroup(s.funding_type))}</span>
-              </div>
-              <div style="font-size:11.5px;color:#475569;margin-bottom:5px;">學業：${esc(fmtRank(s.academic))}｜課外：${s.eca.domain_total}/30｜26/27：${fmtWan(s.finance.budget_2627_total)}</div>
-              <div style="font-size:12px;color:#334155;">${esc(s.eca.flagship_strengths[0])}</div>
-            </div>`;
-          })
-          .join("")}
-      </div>
-    `;
 
     // Methodology
     document.getElementById("methodology-list").innerHTML = DATA.methodology
-      .map(
-        (m) => `<div class="method-item">
-          <div class="method-cat">${esc(m.category)}</div>
-          <h4>${esc(m.item)}</h4>
-          <p>${esc(m.detail)}</p>
-        </div>`
-      )
+      .map((m) => `<div class="method-item"><div class="method-cat">${esc(m.category)}</div><h4>${esc(m.item)}</h4><p>${esc(m.detail)}</p></div>`)
       .join("");
 
-    // Populate school filter once
     const schSel = document.getElementById("pdf-filter-school");
     if (schSel.options.length === 1) {
-      SCHOOLS.forEach((s) => {
+      ALL_SCHOOLS.forEach((s) => {
         const opt = document.createElement("option");
         opt.value = s.sid;
         opt.textContent = `${s.sid} ${s.name}`;
@@ -983,42 +1045,137 @@
     const q = document.getElementById("pdf-search").value.trim().toLowerCase();
     const pack = document.getElementById("pdf-filter-pack").value;
     const sid = document.getElementById("pdf-filter-school").value;
-
-    const list = DATA.pdfs.filter((p) => {
+    const rows = DATA.pdfs.filter((p) => {
       if (pack !== "all" && p.pack !== pack) return false;
       if (sid !== "all" && p.sid !== sid) return false;
-      if (q) {
-        const hay = `${p.sid} ${p.school} ${p.category} ${p.filename} ${p.subfolder}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !`${p.sid} ${p.school} ${p.category} ${p.filename}`.toLowerCase().includes(q)) return false;
       return true;
     });
-
-    document.getElementById("pdf-count-label").textContent = `顯示 ${list.length} / ${DATA.pdfs.length} 份已驗證 PDF`;
-
-    document.getElementById("pdf-table-body").innerHTML = list
-      .map(
-        (p, idx) => `<tr>
-          <td class="col-center">${idx + 1}</td>
-          <td class="col-center">${esc(p.sid)}</td>
-          <td><button type="button" class="school-name-btn" data-open-dossier="${p.sid}">${esc(p.school)}</button></td>
-          <td>${esc(p.pack)}</td>
-          <td><span class="badge badge-tier3">${esc(p.category)}</span></td>
-          <td style="word-break:break-all;">${esc(p.filename)}</td>
-          <td class="col-right">${fmtHKD(p.pages, 0)}</td>
-          <td class="col-right">${fmtHKD(p.size_kb, 0)}</td>
-        </tr>`
-      )
+    document.getElementById("pdf-count-label").textContent = `${rows.length} / ${DATA.pdfs.length} 份`;
+    document.getElementById("pdf-table-body").innerHTML = rows
+      .map((p, idx) => `<tr>
+        <td class="col-center">${idx + 1}</td>
+        <td class="col-center">${esc(p.sid)}</td>
+        <td><button type="button" class="school-name-btn" data-open-dossier="${p.sid}">${esc(p.school)}</button></td>
+        <td>${esc(p.pack)}</td>
+        <td><span class="badge badge-tier3">${esc(p.category)}</span></td>
+        <td style="word-break:break-all;">${esc(p.filename)}</td>
+        <td class="col-right">${fmtHKD(p.pages, 0)}</td>
+        <td class="col-right">${fmtHKD(p.size_kb, 0)}</td>
+      </tr>`)
       .join("");
   }
 
-  // ==================== SINGLE SCHOOL DOSSIER MODAL ====================
-  function openDossier(sid, initialTab = "eca") {
+  // ==================== SINGLE SCHOOL DOSSIER MODAL (Chart-First + Accordions) ====================
+  function openDossier(sid) {
     const s = SCHOOL_MAP[sid];
     if (!s) return;
     STATE.dossierSid = sid;
-    STATE.dossierTab = initialTab;
-    renderDossierModal();
+    const ac = s.academic, f = s.finance, r = s.eca.domain_ratings, ex = s.exchanges;
+    const isCmp = STATE.compareIds.includes(s.sid);
+    const schoolPdfs = DATA.pdfs.filter((p) => p.sid === s.sid);
+
+    document.getElementById("dossier-modal-content").innerHTML = `
+      <div class="dossier-top-head">
+        <div>
+          <h2 class="dossier-title" id="dossier-title">${esc(s.sid)}. ${esc(s.name)}</h2>
+          <div class="dossier-sub">${esc(s.en_name)} · ${esc(s.subzone)}（${esc(s.address)}）· <a href="${esc(s.website)}" target="_blank" rel="noopener noreferrer">官方網站 ↗</a></div>
+          <div class="tag-row">
+            <span class="badge ${fundCls(s.funding_type)}">${esc(s.funding_type)}</span>
+            <span class="badge badge-tier3">${esc(s.moi_detail || s.moi)}</span>
+            <span class="badge ${tierCls(ac.tier)}">${esc(ac.tier)}（${esc(fmtRank(ac))}）</span>
+            ${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}
+          </div>
+        </div>
+        <div>
+          <button type="button" class="btn ${isCmp ? "btn-primary" : "btn-secondary"}" id="btn-dossier-toggle-cmp">${isCmp ? "已加入並排比較 ✓" : "+ 加入並排比較"}</button>
+        </div>
+      </div>
+
+      <div class="dossier-kpi-4">
+        <div class="d-stat"><span>2026 學業綜合評分</span><strong>${ac.score_total != null ? ac.score_total + " / 100" : "資料從缺"}</strong></div>
+        <div class="d-stat"><span>課外活動六域總分</span><strong>${s.eca.domain_total} / 30</strong></div>
+        <div class="d-stat"><span>25–26 實支 ／ 26–27 預算</span><strong>${fmtWan(f.actual_2526_total)} ／ ${fmtWan(f.budget_2627_total)}</strong></div>
+        <div class="d-stat"><span>姊妹校 ／ ESLASG</span><strong>${ex.sister_count} 所 ／ ${fmtWan(f.eslasg_2627_num)}</strong></div>
+      </div>
+
+      <div class="dossier-charts-row">
+        <div class="dossier-chart-box">
+          <h4>學業實力五維度得分結構（滿分 100）</h4>
+          ${buildAcademicDimsSVG(ac)}
+          <div style="margin-top:8px;font-size:11.5px;color:#475569;">
+            <strong>332A2：</strong>${esc(ac.kpi_num.dse_332a2_lbl)} ｜ <strong>學士：</strong>${esc(ac.kpi_num.degree_lbl)}
+          </div>
+        </div>
+        <div class="dossier-chart-box" style="text-align:center;">
+          <h4>課外活動六大範疇雷達（滿分 5）</h4>
+          ${buildRadarSVG([{ label: s.name, ratings: r, color: "#153154", fillOpacity: 0.24 }], 220)}
+        </div>
+      </div>
+
+      <!-- On-demand collapsible narrative drawers (ALL closed by default) -->
+      <details class="accordion-panel">
+        <summary><span class="acc-title">展開：六大課外活動範疇詳細實證與四大旗艦強項</span><span class="acc-badge">六域詳析</span></summary>
+        <div class="acc-body">
+          <ul class="compact-list" style="margin-bottom:12px;">${s.eca.flagship_strengths.map((x) => `<li><strong>${esc(x)}</strong></li>`).join("")}</ul>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th style="width:175px;">範疇</th><th class="col-center" style="width:62px;">評級</th><th>實證說明</th></tr></thead>
+              <tbody>${DOMAINS.map((d) => `<tr><td><strong>${esc(d.label)}</strong></td><td class="col-center">${ratingChip(r[d.key])}</td><td>${esc(s.eca.six_domains[d.textKey])}</td></tr>`).join("")}</tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <details class="accordion-panel">
+        <summary><span class="acc-title">展開：2026 DSE 完整指標與官網逐字原文摘錄</span><span class="acc-badge">${esc(ac.verbatim.pub_class)}</span></summary>
+        <div class="acc-body">
+          <div class="kv-grid" style="margin-bottom:10px;">
+            <div class="kv-box"><h5>綜合定位</h5><p>${esc(ac.positioning)}</p></div>
+            <div class="kv-box"><h5>拔尖亮點</h5><p>${esc(ac.metrics.elite_highlights)}</p></div>
+            <div class="kv-box"><h5>核心與全科表現</h5><p>${esc(ac.metrics.core_subjects)}<br/>${esc(ac.metrics.all_subjects)}</p></div>
+            <div class="kv-box"><h5>須留意與數據來源</h5><p>${esc(ac.metrics.caveats)}<br/><span class="sub-caption">${esc(ac.metrics.sources)}</span></p></div>
+          </div>
+          <div style="font-size:12px;color:#475569;">${ac.verbatim.pub_urls.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">官方來源連結 ${i + 1} ↗</a>`).join(" · ")}</div>
+          <div class="verbatim-box">${esc(ac.verbatim.web_verbatim || "（官網未公布相關文字）")}</div>
+        </div>
+      </details>
+
+      <details class="accordion-panel">
+        <summary><span class="acc-title">展開：25–27 全套津貼明細（LWLSSG / MVPA60 / ESLASG / SBG）與策略轉向</span><span class="acc-badge">財務核帳</span></summary>
+        <div class="acc-body">
+          <div class="kv-grid">
+            <div class="kv-box"><h5>25–26 LWLSSG：HK$${fmtHKD(f.actual_2526_total, 2)}</h5><p>${esc(f.actual_2526_note)}</p></div>
+            <div class="kv-box"><h5>26–27 LWLSSG：HK$${fmtHKD(f.budget_2627_total, 2)}</h5><p>${esc(f.budget_2627_note)}</p></div>
+            <div class="kv-box"><h5>MVPA60 與 ESLASG</h5><p><strong>MVPA60：</strong>${esc(f.other_grants.mvpa60)}<br/><strong>ESLASG：</strong>${esc(f.other_grants.eslasg_2627)}</p></div>
+            <div class="kv-box"><h5>2026–2027 策略轉向</h5><p>${esc(s.eca.strategic_shift_2627)}</p></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="accordion-panel">
+        <summary><span class="acc-title">展開：姊妹學校名單（${ex.sister_count} 所）與 25–27 境外交流行程</span><span class="acc-badge">${ex.regions.join("·")}</span></summary>
+        <div class="acc-body">
+          <div class="kv-grid">
+            <div class="kv-box"><h5>姊妹學校名單</h5>${ex.sister_schools.length ? `<ul class="compact-list">${ex.sister_schools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>未具名公開</p>"}</div>
+            <div class="kv-box"><h5>25–26 實錄與 26–27 規劃</h5><ul class="compact-list">${ex.exchanges_2526.map((x) => `<li><b>[25/26]</b> ${esc(x)}</li>`).join("")}${ex.exchanges_2627.map((x) => `<li><b>[26/27]</b> ${esc(x)}</li>`).join("")}</ul></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="accordion-panel" style="margin-bottom:0;">
+        <summary><span class="acc-title">展開：該校已驗證官方 PDF 檔案清單（${schoolPdfs.length} 份）</span><span class="acc-badge">文獻審計</span></summary>
+        <div class="acc-body">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>文獻集</th><th>類別</th><th>檔名</th><th class="col-right">頁數</th><th class="col-right">KB</th></tr></thead>
+              <tbody>${schoolPdfs.map((p) => `<tr><td>${esc(p.pack)}</td><td>${esc(p.category)}</td><td>${esc(p.filename)}</td><td class="col-right">${p.pages}</td><td class="col-right">${p.size_kb}</td></tr>`).join("")}</tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    `;
+
     document.getElementById("dossier-modal").classList.remove("hidden");
     document.body.style.overflow = "hidden";
   }
@@ -1028,240 +1185,60 @@
     document.body.style.overflow = "";
   }
 
-  function renderDossierModal() {
-    const s = SCHOOL_MAP[STATE.dossierSid];
-    const ac = s.academic;
-    const f = s.finance;
-    const r = s.eca.domain_ratings;
-    const isCmp = STATE.compareIds.includes(s.sid);
-    const radar = buildRadarSVG([{ label: s.name, ratings: r, color: "#153154", fillOpacity: 0.24 }], 236);
-    const schoolPdfs = DATA.pdfs.filter((p) => p.sid === s.sid);
-
-    let tabBody = "";
-    if (STATE.dossierTab === "eca") {
-      tabBody = `
-        <h4 style="margin:0 0 10px;color:#0B1E36;font-family:var(--font-serif);">四大旗艦課外強項</h4>
-        <ul class="compact-list" style="margin-bottom:16px;font-size:13px;">
-          ${s.eca.flagship_strengths.map((x) => `<li>${esc(x)}</li>`).join("")}
-        </ul>
-        <div class="table-wrap" style="margin-bottom:16px;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th style="width:190px;">課外活動範疇</th>
-                <th class="col-center" style="width:76px;">評級</th>
-                <th>實證深度剖析（整合 25–26 校務報告、LWL 報告及 26–27 計劃）</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${DOMAINS.map(
-                (d) => `<tr>
-                  <td><strong>${esc(d.label)}</strong></td>
-                  <td class="col-center">${ratingChip(r[d.key])}</td>
-                  <td>${esc(s.eca.six_domains[d.textKey])}</td>
-                </tr>`
-              ).join("")}
-            </tbody>
-          </table>
-        </div>
-        <div class="kv-box">
-          <h5>2026–2027 課外活動策略轉向</h5>
-          <p>${esc(s.eca.strategic_shift_2627)}</p>
-        </div>
-      `;
-    } else if (STATE.dossierTab === "dse") {
-      const mt = ac.metrics;
-      const vb = ac.verbatim;
-      tabBody = `
-        <div class="kv-grid">
-          <div class="kv-box"><h5>綜合定位與評語</h5><p>${esc(ac.positioning)}</p></div>
-          <div class="kv-box"><h5>五維度細分（總分 ${ac.score_total ?? "從缺"} / 100）</h5><p>升學門檻 ${ac.dims.admission ?? "—"}/30｜拔尖成果 ${ac.dims.elite ?? "—"}/25｜學科厚度 ${ac.dims.breadth ?? "—"}/25｜多元課程 ${ac.dims.diversity ?? "—"}/10｜透明走勢 ${ac.dims.transparency ?? "—"}/10（合理排名區間：${esc(ac.rank_range)}；純 DSE 參考：${esc(ac.pure_dse_ref)}）</p></div>
-          <div class="kv-box"><h5>332A2 / 222A2 門檻與大學學士取錄</h5><p><strong>大學門檻：</strong>${esc(mt.dse_332a2)}<br/><strong>副學位門檻：</strong>${esc(mt.dse_222a2)}<br/><strong>學士取錄：</strong>${esc(mt.degree_rate)}<br/><strong>總升學：</strong>${esc(mt.subdeg_total)}</p></div>
-          <div class="kv-box"><h5>核心四科與全科表現</h5><p><strong>核心四科：</strong>${esc(mt.core_subjects)}<br/><strong>全科厚度：</strong>${esc(mt.all_subjects)}</p></div>
-          <div class="kv-box"><h5>2026 拔尖亮點（狀元／醫科／SNDAS／國際軌）</h5><p>${esc(mt.elite_highlights)}</p></div>
-          <div class="kv-box"><h5>須留意事項與數據限制</h5><p>${esc(mt.caveats)}<br/><span class="sub-caption">數據出處：${esc(mt.sources)}</span></p></div>
-        </div>
-        <h4 style="margin:14px 0 6px;color:#0B1E36;font-family:var(--font-serif);">2026 文憑試官方網頁完整逐字原文摘錄</h4>
-        <div style="font-size:12px;color:#475569;margin-bottom:8px;">
-          公布分類：<strong>${esc(vb.pub_class)}</strong>｜形式：${esc(vb.pub_form)}｜日期：${esc(vb.pub_date)}
-          ${vb.pub_urls.length ? "｜" + vb.pub_urls.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">官方來源連結 ${i + 1}</a>`).join(" · ") : ""}
-        </div>
-        <div class="verbatim-box">${esc(vb.web_verbatim || "（無網頁文字）")}</div>
-        ${vb.asr_supplement && vb.asr_supplement !== "—" ? `<div class="kv-box" style="margin-top:10px;"><h5>2025–2026 校務報告 PDF 補充摘錄</h5><p>${esc(vb.asr_supplement)}</p></div>` : ""}
-      `;
-    } else if (STATE.dossierTab === "finance") {
-      tabBody = `
-        <div class="kv-grid">
-          <div class="kv-box">
-            <h5>2025–2026 LWLSSG 核實總實支：HK$${fmtHKD(f.actual_2526_total, 2)}</h5>
-            <p><strong>文件狀態：</strong>${esc(s.doc_status_2526)}<br/><strong>核帳明細：</strong>${esc(f.actual_2526_note)}</p>
-          </div>
-          <div class="kv-box">
-            <h5>2026–2027 LWLSSG 預算總額：HK$${fmtHKD(f.budget_2627_total, 2)}</h5>
-            <p><strong>文件狀態：</strong>${esc(s.doc_status_2627)}<br/><strong>預算明細：</strong>${esc(f.budget_2627_note)}</p>
-          </div>
-          <div class="kv-box"><h5>MVPA60 校園體育津貼</h5><p>${esc(f.other_grants.mvpa60)}</p></div>
-          <div class="kv-box"><h5>2026–2027 ESLASG 優化校本學習活動支援津貼</h5><p>${esc(f.other_grants.eslasg_2627)}</p></div>
-          <div class="kv-box"><h5>2025–2026 SASG 學生活動支援津貼</h5><p>${esc(f.other_grants.sasg_2526)}</p></div>
-          <div class="kv-box"><h5>2025–2026 SBG 校本課後學習及其他專項</h5><p><strong>SBG：</strong>${esc(f.other_grants.sbg_2526)}<br/><strong>其他專項：</strong>${esc(f.other_grants.other)}</p></div>
-        </div>
-      `;
-    } else if (STATE.dossierTab === "exchanges") {
-      const ex = s.exchanges;
-      tabBody = `
-        <div class="kv-box" style="margin-bottom:12px;">
-          <h5>已具名內地及海外姊妹學校（共 ${ex.sister_count} 所）</h5>
-          ${ex.sister_schools.length ? `<ul class="compact-list" style="font-size:13px;">${ex.sister_schools.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>官網公開文件未具名列出姊妹學校名單。</p>"}
-        </div>
-        <div class="kv-grid">
-          <div class="kv-box">
-            <h5>2025–2026 境外交流實錄</h5>
-            <ul class="compact-list" style="font-size:12.5px;">${ex.exchanges_2526.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-          </div>
-          <div class="kv-box">
-            <h5>2026–2027 境外交流規劃</h5>
-            <ul class="compact-list" style="font-size:12.5px;">${ex.exchanges_2627.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-          </div>
-        </div>
-      `;
-    } else {
-      tabBody = `
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th style="width:185px;">文獻集</th>
-                <th style="width:130px;">類別代碼</th>
-                <th>官方 PDF 檔案名稱</th>
-                <th class="col-right" style="width:66px;">頁數</th>
-                <th class="col-right" style="width:80px;">大小 (KB)</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${schoolPdfs
-                .map(
-                  (p) => `<tr>
-                    <td>${esc(p.pack)}</td>
-                    <td><span class="badge badge-tier3">${esc(p.category)}</span></td>
-                    <td>${esc(p.filename)}</td>
-                    <td class="col-right">${fmtHKD(p.pages, 0)}</td>
-                    <td class="col-right">${fmtHKD(p.size_kb, 0)}</td>
-                  </tr>`
-                )
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-      `;
+  // ==================== COMPARE MODAL ====================
+  function toggleCompare(sid) {
+    const idx = STATE.compareIds.indexOf(sid);
+    if (idx >= 0) STATE.compareIds.splice(idx, 1);
+    else {
+      if (STATE.compareIds.length >= 3) { alert("並排比較最多可選取 3 所中學。"); syncCompareUI(); return; }
+      STATE.compareIds.push(sid);
     }
-
-    document.getElementById("dossier-modal-content").innerHTML = `
-      <div class="dossier-header">
-        <div>
-          <h2 class="dossier-title" id="dossier-title">${esc(s.sid)}. ${esc(s.name)}</h2>
-          <div class="dossier-en">${esc(s.en_name)} · <a href="${esc(s.website)}" target="_blank" rel="noopener noreferrer">訪問學校官方網站 ↗</a></div>
-          <div class="profile-badges">
-            <span class="badge ${fundingBadgeClass(s.funding_type)}">${esc(s.funding_type)}</span>
-            <span class="badge badge-tier3">${esc(s.moi_detail || s.moi)}</span>
-            <span class="badge badge-tier3">${esc(s.track)}</span>
-            <span class="badge ${tierBadgeClass(ac.tier)}">${esc(ac.tier)}（${esc(fmtRank(ac))}）</span>
-            <button type="button" class="btn ${isCmp ? "btn-primary" : "btn-secondary"} btn-sm" id="btn-dossier-toggle-cmp">${isCmp ? "已加入並排比較 ✓" : "+ 加入並排比較"}</button>
-          </div>
-          <div class="dossier-metrics-strip">
-            <div class="d-stat"><span>學業綜合評分</span><strong>${ac.score_total != null ? ac.score_total + " / 100" : "資料從缺"}</strong></div>
-            <div class="d-stat"><span>課外六域總分</span><strong>${s.eca.domain_total} / 30</strong></div>
-            <div class="d-stat"><span>25–26 核實實支</span><strong>${fmtWan(f.actual_2526_total)}</strong></div>
-            <div class="d-stat"><span>26–27 預算總額</span><strong>${fmtWan(f.budget_2627_total)}</strong></div>
-          </div>
-        </div>
-        <div class="dossier-radar-box">
-          ${radar}
-          <div style="font-size:11px;color:#64748B;">六大課外活動範疇評級雷達（滿分 5）</div>
-        </div>
-      </div>
-
-      <div class="dossier-tabs">
-        <button type="button" class="dossier-tab ${STATE.dossierTab === "eca" ? "active" : ""}" data-dtab="eca">課外活動六大範疇與強項</button>
-        <button type="button" class="dossier-tab ${STATE.dossierTab === "dse" ? "active" : ""}" data-dtab="dse">2026 DSE 表現與官網原文</button>
-        <button type="button" class="dossier-tab ${STATE.dossierTab === "finance" ? "active" : ""}" data-dtab="finance">津貼財政與專項明細</button>
-        <button type="button" class="dossier-tab ${STATE.dossierTab === "exchanges" ? "active" : ""}" data-dtab="exchanges">姊妹學校與境外交流 (${s.exchanges.sister_count})</button>
-        <button type="button" class="dossier-tab ${STATE.dossierTab === "pdfs" ? "active" : ""}" data-dtab="pdfs">已驗證官方 PDF (${schoolPdfs.length})</button>
-      </div>
-
-      <div>${tabBody}</div>
-    `;
+    syncCompareUI();
   }
 
-  // ==================== MULTI-SCHOOL COMPARE MODAL ====================
-  function openCompareModal() {
-    if (STATE.compareIds.length < 2) {
-      alert("請先在列表或檔案卡片勾選 2 至 3 所中學，即可開啟並排比較矩陣。");
-      return;
+  function syncCompareUI() {
+    document.getElementById("compare-count-badge").textContent = STATE.compareIds.length;
+    const dock = document.getElementById("compare-dock");
+    if (!STATE.compareIds.length) dock.classList.add("hidden");
+    else {
+      dock.classList.remove("hidden");
+      document.getElementById("compare-dock-chips").innerHTML = STATE.compareIds
+        .map((id) => `<span class="dock-chip">${esc(id)} ${esc(SCHOOL_MAP[id].short_name)} <button type="button" data-rm-compare="${id}">✕</button></span>`)
+        .join("");
     }
+    document.querySelectorAll("input[data-compare-cb]").forEach((cb) => {
+      cb.checked = STATE.compareIds.includes(cb.dataset.compareCb);
+    });
+  }
+
+  function openCompareModal() {
+    if (STATE.compareIds.length < 2) { alert("請先勾選 2 至 3 所中學再開啟並排比較。"); return; }
     const list = STATE.compareIds.map((id) => SCHOOL_MAP[id]);
     const palette = ["#153154", "#7E2231", "#0D533B"];
-    const series = list.map((s, i) => ({
-      label: s.name,
-      ratings: s.eca.domain_ratings,
-      color: palette[i],
-      fillOpacity: 0.16,
-    }));
-
-    const radar = buildRadarSVG(series, 270);
-    const legendHtml = list
-      .map((s, i) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;"><span style="width:14px;height:14px;background:${palette[i]};display:inline-block;"></span><strong>${esc(s.sid)} ${esc(s.name)}</strong>（六域 ${s.eca.domain_total}/30）</div>`)
-      .join("");
+    const radar = buildRadarSVG(list.map((s, i) => ({ label: s.name, ratings: s.eca.domain_ratings, color: palette[i], fillOpacity: 0.16 })), 260);
+    const legend = list.map((s, i) => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;"><span style="width:14px;height:14px;background:${palette[i]};display:inline-block;"></span><strong>${esc(s.sid)} ${esc(s.name)}</strong>（${esc(zoneShort(s.subzone))}｜六域 ${s.eca.domain_total}/30）</div>`).join("");
 
     const rows = [
-      ["辦學類型／教學語言", (s) => `${s.funding_type}｜${s.moi_detail || s.moi}`],
-      ["課程軌道", (s) => s.track],
-      ["2026 學業綜合排名／總分", (s) => `${fmtRank(s.academic)}（${s.academic.score_total ?? "從缺"} / 100，${s.academic.tier}）`],
-      ["332A2 門檻與大學學士率", (s) => `${s.academic.metrics.dse_332a2} ／ ${s.academic.metrics.degree_rate}`],
-      ["2026 拔尖成果亮點", (s) => s.academic.metrics.elite_highlights],
+      ["社區／類別／教學語言", (s) => `${esc(s.subzone)}｜${esc(s.funding_type)}｜${esc(s.moi)}`],
+      ["2026 學業排名與總分", (s) => `<strong>${esc(fmtRank(s.academic))}</strong>（${s.academic.score_total ?? "從缺"}/100，${esc(s.academic.tier)}）`],
+      ["332A2 門檻 ／ 學士率", (s) => `${esc(s.academic.kpi_num.dse_332a2_lbl)} ／ ${esc(s.academic.kpi_num.degree_lbl)}`],
       ["課外活動六域總分", (s) => `<strong>${s.eca.domain_total} / 30</strong>`],
-      ...DOMAINS.map((d) => [d.label, (s) => `${ratingChip(s.eca.domain_ratings[d.key])} <div style="margin-top:4px;font-size:12px;">${esc(s.eca.six_domains[d.textKey])}</div>`]),
-      ["25–26 核實 LWL 總實支", (s) => f_val(s.finance.actual_2526_total)],
-      ["26–27 LWL 預算總額", (s) => f_val(s.finance.budget_2627_total)],
-      ["26–27 ESLASG 撥款", (s) => (s.finance.eslasg_2627_num != null ? "HK$" + fmtHKD(s.finance.eslasg_2627_num, 0) : "未公開")],
-      ["具名姊妹學校數與名單", (s) => `<strong>${s.exchanges.sister_count} 所</strong>：${esc(s.exchanges.sister_schools.join("、") || "未具名公開")}`],
-      ["2026–2027 策略轉向", (s) => esc(s.eca.strategic_shift_2627)],
+      ...DOMAINS.map((d) => [d.short, (s) => ratingChip(s.eca.domain_ratings[d.key])]),
+      ["核心特色標籤", (s) => `<div class="tag-row">${s.tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("")}</div>`],
+      ["25–26 實支 ／ 26–27 預算", (s) => `${fmtWan(s.finance.actual_2526_total)} ／ <strong>${fmtWan(s.finance.budget_2627_total)}</strong>`],
+      ["26–27 ESLASG ／ 姊妹校", (s) => `${fmtWan(s.finance.eslasg_2627_num)} ／ ${s.exchanges.sister_count} 所`],
     ];
 
-    function f_val(v) {
-      return v != null ? `<strong>HK$${fmtHKD(v, 2)}</strong>` : "未上載／缺頁";
-    }
-
     document.getElementById("compare-modal-content").innerHTML = `
-      <h2 class="dossier-title" id="compare-title" style="margin-bottom:14px;">多校並排實證比較矩陣（${list.length} 所中學）</h2>
-      <div class="compare-radar-wrap">
-        <div>${radar}</div>
-        <div>
-          <div style="font-size:12px;font-weight:700;color:#64748B;margin-bottom:8px;">六大課外活動範疇疊加圖例</div>
-          ${legendHtml}
-        </div>
-      </div>
+      <h2 class="dossier-title" id="compare-title" style="margin-bottom:12px;">多校並排實證比較（${list.length} 校）</h2>
+      <div class="compare-radar-wrap"><div>${radar}</div><div>${legend}</div></div>
       <div class="table-wrap">
         <table class="data-table">
-          <thead>
-            <tr>
-              <th style="width:170px;">比較項目</th>
-              ${list.map((s) => `<th style="min-width:240px;">${esc(s.sid)} ${esc(s.name)}</th>`).join("")}
-            </tr>
-          </thead>
-          <tbody>
-            ${rows
-              .map(
-                ([lbl, fn]) => `<tr>
-                  <td><strong>${esc(lbl)}</strong></td>
-                  ${list.map((s) => `<td>${fn(s)}</td>`).join("")}
-                </tr>`
-              )
-              .join("")}
-          </tbody>
+          <thead><tr><th style="width:160px;">指標</th>${list.map((s) => `<th>${esc(s.sid)} ${esc(s.name)}</th>`).join("")}</tr></thead>
+          <tbody>${rows.map(([l, fn]) => `<tr><td><strong>${esc(l)}</strong></td>${list.map((s) => `<td>${fn(s)}</td>`).join("")}</tr>`).join("")}</tbody>
         </table>
       </div>
     `;
-
     document.getElementById("compare-modal").classList.remove("hidden");
     document.body.style.overflow = "hidden";
   }
@@ -1271,133 +1248,141 @@
     document.body.style.overflow = "";
   }
 
-  // ==================== Event Wiring ====================
+  // ==================== Events ====================
   function bindEvents() {
     document.querySelectorAll(".nav-tab").forEach((btn) => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      btn.addEventListener("click", () => {
+        STATE.activeTab = btn.dataset.tab;
+        document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${STATE.activeTab}`));
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
     });
 
-    document.getElementById("btn-print").addEventListener("click", () => window.print());
-    document.getElementById("btn-open-compare").addEventListener("click", openCompareModal);
-    document.getElementById("btn-dock-compare").addEventListener("click", openCompareModal);
-    document.getElementById("btn-dock-clear").addEventListener("click", () => {
-      STATE.compareIds = [];
-      syncCompareUI();
+    // Global zone & funding pills
+    document.getElementById("global-zone-pills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-zone]");
+      if (!btn) return;
+      STATE.zone = btn.dataset.zone;
+      document.querySelectorAll("#global-zone-pills .scope-pill").forEach((b) => b.classList.toggle("active", b === btn));
+      refreshAll();
+    });
+    document.getElementById("global-fund-pills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-fund]");
+      if (!btn) return;
+      STATE.fund = btn.dataset.fund;
+      document.querySelectorAll("#global-fund-pills .scope-pill").forEach((b) => b.classList.toggle("active", b === btn));
+      refreshAll();
     });
 
-    document.getElementById("btn-close-dossier").addEventListener("click", closeDossier);
-    document.getElementById("btn-close-compare").addEventListener("click", closeCompareModal);
-    document.getElementById("dossier-modal").addEventListener("click", (e) => {
-      if (e.target.id === "dossier-modal") closeDossier();
-    });
-    document.getElementById("compare-modal").addEventListener("click", (e) => {
-      if (e.target.id === "compare-modal") closeCompareModal();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        closeDossier();
-        closeCompareModal();
-      }
+    // DSE metric switcher
+    document.getElementById("dse-metric-pills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-metric]");
+      if (!btn) return;
+      STATE.dseMetric = btn.dataset.metric;
+      document.querySelectorAll("#dse-metric-pills .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderDseMetricChart(scopedSchools());
     });
 
-    // Overview scatter filter
-    document.getElementById("scatter-filter-funding").addEventListener("change", renderScatter);
-
-    // Academic filters
-    ["acad-search", "acad-filter-funding", "acad-filter-tier", "acad-sort"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", renderAcademic);
-      document.getElementById(id).addEventListener("change", renderAcademic);
-    });
-
-    // ECA domain subtabs & filters
+    // ECA domain subtabs
     document.getElementById("eca-domain-tabs").addEventListener("click", (e) => {
-      const btn = e.target.closest(".subtab");
+      const btn = e.target.closest("[data-domain]");
       if (!btn) return;
       STATE.ecaDomain = btn.dataset.domain;
       document.querySelectorAll("#eca-domain-tabs .subtab").forEach((b) => b.classList.toggle("active", b === btn));
-      renderECA();
-    });
-    ["eca-search", "eca-filter-funding"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", renderECA);
-      document.getElementById(id).addEventListener("change", renderECA);
+      renderECA(scopedSchools());
     });
 
-    // Finance filters & chart mode
-    document.getElementById("fin-chart-mode").addEventListener("change", renderFinanceChart);
-    ["fin-search", "fin-filter-funding", "fin-filter-status"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", renderFinanceTable);
-      document.getElementById(id).addEventListener("change", renderFinanceTable);
-    });
-
-    // Exchanges filters
-    ["ex-search", "ex-filter-region"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", renderExchanges);
-      document.getElementById(id).addEventListener("change", renderExchanges);
-    });
-
-    // Profiles filters
-    ["prof-search", "prof-filter-funding", "prof-filter-tier", "prof-sort"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", renderProfiles);
-      document.getElementById(id).addEventListener("change", renderProfiles);
-    });
-
-    // Guide & PDF audit filters
-    document.getElementById("talent-tabs").addEventListener("click", (e) => {
-      const btn = e.target.closest(".talent-tab-btn");
+    // Finance mode switcher
+    document.getElementById("fin-mode-pills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mode]");
       if (!btn) return;
-      STATE.talentId = btn.dataset.talentId;
-      renderGuideAndAudit();
+      STATE.finMode = btn.dataset.mode;
+      document.querySelectorAll("#fin-mode-pills .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderFinanceMainChart(scopedSchools());
+    });
+
+    // Local filters
+    ["acad-search", "acad-filter-tier", "acad-sort"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => renderAcademic(scopedSchools()));
+      document.getElementById(id).addEventListener("change", () => renderAcademic(scopedSchools()));
+    });
+    document.getElementById("eca-search").addEventListener("input", () => renderECA(scopedSchools()));
+    ["fin-search", "fin-filter-status"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => renderFinanceTable(scopedSchools()));
+      document.getElementById(id).addEventListener("change", () => renderFinanceTable(scopedSchools()));
+    });
+    ["ex-search", "ex-filter-region"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        STATE.exRegion = document.getElementById("ex-filter-region").value;
+        renderExchanges(scopedSchools());
+      });
+      document.getElementById(id).addEventListener("change", () => {
+        STATE.exRegion = document.getElementById("ex-filter-region").value;
+        renderExchanges(scopedSchools());
+      });
+    });
+    ["prof-search", "prof-sort"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => renderGuideAndProfiles(scopedSchools()));
+      document.getElementById(id).addEventListener("change", () => renderGuideAndProfiles(scopedSchools()));
     });
     ["pdf-search", "pdf-filter-pack", "pdf-filter-school"].forEach((id) => {
       document.getElementById(id).addEventListener("input", renderPDFTable);
       document.getElementById(id).addEventListener("change", renderPDFTable);
     });
 
-    // Delegated clicks across whole document
+    // Header & modal controls
+    document.getElementById("btn-print").addEventListener("click", () => window.print());
+    document.getElementById("btn-open-compare").addEventListener("click", openCompareModal);
+    document.getElementById("btn-dock-compare").addEventListener("click", openCompareModal);
+    document.getElementById("btn-dock-clear").addEventListener("click", () => { STATE.compareIds = []; syncCompareUI(); });
+    document.getElementById("btn-close-dossier").addEventListener("click", closeDossier);
+    document.getElementById("btn-close-compare").addEventListener("click", closeCompareModal);
+    document.getElementById("dossier-modal").addEventListener("click", (e) => { if (e.target.id === "dossier-modal") closeDossier(); });
+    document.getElementById("compare-modal").addEventListener("click", (e) => { if (e.target.id === "compare-modal") closeCompareModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDossier(); closeCompareModal(); } });
+
+    // Delegated interactive clicks
     document.addEventListener("click", (e) => {
-      const rmCmp = e.target.closest("[data-rm-compare]");
-      if (rmCmp) {
-        toggleCompare(rmCmp.dataset.rmCompare);
+      const rm = e.target.closest("[data-rm-compare]");
+      if (rm) { toggleCompare(rm.dataset.rmCompare); return; }
+      if (e.target.id === "btn-dossier-toggle-cmp") { toggleCompare(STATE.dossierSid); openDossier(STATE.dossierSid); return; }
+      const pz = e.target.closest("[data-pick-zone]");
+      if (pz) {
+        const z = pz.dataset.pickZone;
+        STATE.zone = STATE.zone === z ? "all" : z;
+        document.querySelectorAll("#global-zone-pills .scope-pill").forEach((b) => b.classList.toggle("active", b.dataset.zone === STATE.zone));
+        refreshAll();
         return;
       }
-      const dtab = e.target.closest("[data-dtab]");
-      if (dtab) {
-        STATE.dossierTab = dtab.dataset.dtab;
-        renderDossierModal();
+      const pd = e.target.closest("[data-pick-domain]");
+      if (pd) {
+        STATE.ecaDomain = STATE.ecaDomain === pd.dataset.pickDomain ? "matrix" : pd.dataset.pickDomain;
+        document.querySelectorAll("#eca-domain-tabs .subtab").forEach((b) => b.classList.toggle("active", b.dataset.domain === STATE.ecaDomain));
+        renderECA(scopedSchools());
         return;
       }
-      if (e.target.id === "btn-dossier-toggle-cmp") {
-        toggleCompare(STATE.dossierSid);
-        renderDossierModal();
+      const pr = e.target.closest("[data-pick-region]");
+      if (pr) {
+        const rn = pr.dataset.pickRegion;
+        STATE.exRegion = STATE.exRegion === rn ? "all" : rn;
+        document.getElementById("ex-filter-region").value = STATE.exRegion;
+        renderExchanges(scopedSchools());
         return;
       }
+      const tp = e.target.closest("[data-talent-id]");
+      if (tp) { STATE.talentId = tp.dataset.talentId; renderGuideAndProfiles(scopedSchools()); return; }
       const openBtn = e.target.closest("[data-open-dossier]");
-      if (openBtn) {
-        openDossier(openBtn.dataset.openDossier);
-        return;
-      }
+      if (openBtn) { openDossier(openBtn.dataset.openDossier); return; }
       const row = e.target.closest("tr[data-row-sid]");
-      if (row && !e.target.closest("input, a, button")) {
-        openDossier(row.dataset.rowSid);
-      }
+      if (row && !e.target.closest("input, a, button")) { openDossier(row.dataset.rowSid); }
     });
 
     document.addEventListener("change", (e) => {
-      if (e.target.matches("input[data-compare-cb]")) {
-        toggleCompare(e.target.dataset.compareCb);
-      }
+      if (e.target.matches("input[data-compare-cb]")) toggleCompare(e.target.dataset.compareCb);
     });
   }
 
-  // ==================== Initialize ====================
-  renderOverview();
-  renderAcademic();
-  renderECA();
-  renderFinanceChart();
-  renderFinanceTable();
-  renderExchanges();
-  renderProfiles();
-  renderGuideAndAudit();
+  refreshAll();
   bindEvents();
-  syncCompareUI();
 })();
