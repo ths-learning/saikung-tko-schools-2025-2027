@@ -305,46 +305,29 @@
       .join("");
   }
 
-  // NEW Chart 1: Tseung Kwan O MTR Corridor Schematic Map
+  // Chart 1: Tseung Kwan O & Sai Kung Secondary Schools Overview Grid
   function renderCorridorMap(scopedList) {
     const scopedSet = new Set(scopedList.map((s) => s.sid));
-    const html = `<div class="corridor-rail">
-      ${CORRIDOR_ZONES.map((cz) => {
-        const grp = ALL_SCHOOLS.filter((s) => s.subzone === cz.key)
-          .sort((a, b) => (a.academic.rank_num || 99) - (b.academic.rank_num || 99) || b.eca.domain_total - a.eca.domain_total);
-        const t12 = grp.filter((s) => s.academic.tier.includes("第一") || s.academic.tier.includes("第二")).length;
-        const avgEca = (grp.reduce((a, s) => a + s.eca.domain_total, 0) / grp.length).toFixed(1);
-        const isAct = STATE.zone === cz.key;
-        const isDim = (STATE.zone === "tko" && cz.saikung) || (STATE.zone !== "all" && STATE.zone !== "tko" && STATE.zone !== cz.key);
-
-        return `<div class="corridor-col ${cz.saikung ? "is-saikung" : ""} ${isAct ? "is-active" : ""} ${isDim ? "is-dimmed" : ""}">
-          <button type="button" class="corridor-head" data-pick-zone="${esc(cz.key)}" title="按此篩選「${esc(cz.station)}」社區">
-            <div class="corridor-head-top">
-              <span class="corridor-station">${esc(cz.station)}</span>
-              <span class="corridor-badge">${grp.length} 校</span>
-            </div>
-            <div class="corridor-stats">首二層級 ${t12} · 課外均 ${avgEca}</div>
-          </button>
-          <div class="corridor-list">
-            ${grp.map((s) => {
-              const out = !scopedSet.has(s.sid);
-              const rLbl = s.academic.rank_num ? `#${s.academic.rank_label}` : "未評";
-              const aVal = s.academic.score_total != null ? `${s.academic.score_total}分` : "欠奉";
-              const upTxt = s.eca.rating_delta > 0 ? `（26–27 實績上調 +${s.eca.rating_delta}）` : "";
-              const tip = `<strong>${esc(s.sid)} ${esc(s.name)}</strong><div>${esc(s.address)}｜${esc(s.funding_type)}</div><div>學業：<b>${aVal}</b>（${esc(fmtRank(s.academic))} · ${esc(s.academic.confidence_grade)}級）｜課外：<b>${s.eca.domain_total}/60</b>${upTxt}</div><div style='color:#C6A45C;margin-top:2px;'>${esc(s.tagline)}</div>`;
-              return `<button type="button" class="corridor-item ${fundLineCls(s.funding_type)} ${out ? "is-filtered-out" : ""}" data-open-dossier="${s.sid}" data-tip="${esc(tip)}">
-                <div class="ci-left">
-                  <span class="ci-name">${esc(s.short_name)}</span>
-                  <span class="ci-sub">${esc(rLbl)} · ${esc(fundGrp(s.funding_type))}</span>
-                </div>
-                <div class="ci-right">
-                  <span class="ci-acad">${aVal}</span>
-                  <span class="ci-eca">課外 ${s.eca.domain_total}${deltaBadge(s.eca.rating_delta)}</span>
-                </div>
-              </button>`;
-            }).join("")}
+    const ordered = [...ALL_SCHOOLS].sort(
+      (a, b) => (a.academic.rank_num || 99) - (b.academic.rank_num || 99) || b.eca.domain_total - a.eca.domain_total || a.sid.localeCompare(b.sid)
+    );
+    const html = `<div class="overview-school-grid">
+      ${ordered.map((s) => {
+        const out = !scopedSet.has(s.sid);
+        const rLbl = s.academic.rank_num ? `#${s.academic.rank_label}` : "未評";
+        const aVal = s.academic.score_total != null ? `${s.academic.score_total}分` : "欠奉";
+        const upTxt = s.eca.rating_delta > 0 ? `（26–27 暫定 +${fmtSc(s.eca.rating_delta)}）` : "";
+        const tip = `<strong>${esc(s.sid)} ${esc(s.name)}</strong><div>${esc(s.subzone)}（${esc(s.address)}）｜${esc(s.funding_type)}</div><div>學業：<b>${aVal}</b>（${esc(fmtRank(s.academic))} · ${esc(s.academic.confidence_grade)}級）｜課外：<b>${fmtSc(s.eca.domain_total)}/60</b>${upTxt}｜普及：<b>${s.eca.breadth_score}</b></div><div style='color:#C6A45C;margin-top:2px;'>${esc(s.tagline)}</div>`;
+        return `<button type="button" class="ov-school-tile ${fundLineCls(s.funding_type)} ${out ? "is-filtered-out" : ""}" data-open-dossier="${s.sid}" data-tip="${esc(tip)}">
+          <div class="ov-left">
+            <span class="ov-name">${esc(s.sid)} ${esc(s.short_name)}</span>
+            <span class="ov-sub">${esc(rLbl)} · ${esc(fundGrp(s.funding_type))} · ${esc(zoneShort(s.subzone))}</span>
           </div>
-        </div>`;
+          <div class="ov-right">
+            <span class="ov-acad">${aVal}</span>
+            <span class="ov-eca">課外 ${fmtSc(s.eca.domain_total)}${deltaBadge(s.eca.rating_delta)}</span>
+          </div>
+        </button>`;
       }).join("")}
     </div>`;
     document.getElementById("corridor-map-container").innerHTML = html;
