@@ -790,10 +790,12 @@
     }
 
     const cfg = m === "332a2"
-      ? { field: "dse_332a2", noteField: "dse_332a2_note", title: "大學門檻 332A2", benchKey: "332a2" }
+      ? { field: "dse_332a2", noteField: "dse_332a2_note", title: "大學門檻 332A2", benchKey: "332a2", isCount: false, maxV: 100, ticks: [0, 20, 40, 60, 80, 100] }
       : m === "degree"
-      ? { field: "degree_rate", noteField: "degree_note", title: "大學學士升學率", benchKey: null }
-      : { field: "dse_222a2", noteField: "dse_222a2_note", title: "副學位門檻 222A2", benchKey: "222a2" };
+      ? { field: "degree_rate", noteField: "degree_note", title: "大學學士升學比率", benchKey: null, isCount: false, maxV: 100, ticks: [0, 20, 40, 60, 80, 100] }
+      : m === "subj_above_hk"
+      ? { field: "subj_pass_above_hk", noteField: "subj_pass_above_hk_note", title: "文憑試合格比例高於全港水平科目數量", benchKey: null, isCount: true, maxV: 20, ticks: [0, 5, 10, 15, 20] }
+      : { field: "dse_222a2", noteField: "dse_222a2_note", title: "副學位門檻 222A2", benchKey: "222a2", isCount: false, maxV: 100, ticks: [0, 20, 40, 60, 80, 100] };
 
     const items = list
       .map((s) => {
@@ -808,7 +810,7 @@
       .sort((a, b) => b.latestVal - a.latestVal || b.maxVal - a.maxVal || a.s.sid.localeCompare(b.s.sid));
 
     if (!items.length) {
-      box.innerHTML = `<p class="sub-caption" style="padding:12px;">目前篩選範圍內，未有學校於 2024–2026 官方公開此項精確百分比數值。</p>`;
+      box.innerHTML = `<p class="sub-caption" style="padding:12px;">目前篩選範圍內，未有學校於 2024–2026 官方公開此項確切數值。</p>`;
       return;
     }
 
@@ -825,16 +827,18 @@
     if (benchObj) {
       svg += `<line x1="${padL + 275}" y1="12.5" x2="${padL + 295}" y2="12.5" stroke="#7E2231" stroke-width="1.8" stroke-dasharray="4,3" />`;
       svg += `<text x="${padL + 300}" y="16" font-size="10.8" font-weight="700" fill="#7E2231">${esc(benchObj.label)}（24:${benchObj["2024"]}% → 25:${benchObj["2025"]}% → 26:${benchObj["2026"]}%）</text>`;
+    } else if (cfg.isCount) {
+      svg += `<text x="${padL + 275}" y="16" font-size="10.5" fill="#475569">僅計官方明文公布甲類核心＋選修 Lv2+／達標率高於全港之確切科數（不推算）</text>`;
     }
 
-    [0, 20, 40, 60, 80, 100].forEach((v) => {
-      const gx = padL + (v / 100) * barMax;
+    cfg.ticks.forEach((v) => {
+      const gx = padL + (v / cfg.maxV) * barMax;
       svg += `<line x1="${gx.toFixed(1)}" y1="${padT - 4}" x2="${gx.toFixed(1)}" y2="${H - padB}" stroke="#E6ECF2" stroke-width="1" />`;
-      svg += `<text x="${gx.toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="#64748B">${v}%</text>`;
+      svg += `<text x="${gx.toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="#64748B">${v}${cfg.isCount ? " 科" : "%"}</text>`;
     });
 
     if (benchObj) {
-      const bx26 = padL + (benchObj["2026"] / 100) * barMax;
+      const bx26 = padL + (benchObj["2026"] / cfg.maxV) * barMax;
       svg += `<line x1="${bx26.toFixed(1)}" y1="${padT - 6}" x2="${bx26.toFixed(1)}" y2="${H - padB}" stroke="#7E2231" stroke-width="1.6" stroke-dasharray="5,3" opacity="0.88" />`;
     }
 
@@ -845,7 +849,8 @@
         const yObj = d3[yr] || {};
         const v = yObj[cfg.field];
         const nt = yObj[cfg.noteField] || "";
-        return `<div><b>${yr} 年：</b>${v != null ? fmtDsePct(v, nt) : "未公開"}${nt && nt !== "未公開" ? `（${esc(nt)}）` : ""}</div>`;
+        const disp = v != null ? (cfg.isCount ? `${v} 科` : fmtDsePct(v, nt)) : "未公開";
+        return `<div><b>${yr} 年：</b>${disp}${nt && nt !== "未公開" && nt !== "未公開確切科數" ? `（${esc(nt)}）` : ""}</div>`;
       }).join("");
       const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}｜${esc(cfg.title)}</strong>${tipLines}<div style='color:#C6A45C;margin-top:3px;'>${esc(it.s.academic.trend_summary || "")}</div>`;
 
@@ -864,9 +869,10 @@
         const nt = d3[yr] ? d3[yr][cfg.noteField] : "";
         svg += `<rect x="${padL}" y="${y + yOff}" width="${barMax}" height="9" fill="#F4F6F9" />`;
         if (v != null) {
-          const bw = Math.max(3, (v / 100) * barMax);
+          const bw = Math.max(3, (Math.min(v, cfg.maxV) / cfg.maxV) * barMax);
+          const lblVal = cfg.isCount ? `${v} 科` : fmtDsePct(v, nt);
           svg += `<rect x="${padL}" y="${y + yOff}" width="${bw.toFixed(1)}" height="9" fill="${ym.col}" />`;
-          svg += `<text x="${(padL + bw + 6).toFixed(1)}" y="${y + yOff + 8}" font-size="9.6" font-weight="${yr === "2026" ? "700" : "600"}" fill="${ym.txt}" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">${ym.short}: ${fmtDsePct(v, nt)}</text>`;
+          svg += `<text x="${(padL + bw + 6).toFixed(1)}" y="${y + yOff + 8}" font-size="9.6" font-weight="${yr === "2026" ? "700" : "600"}" fill="${ym.txt}" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">${ym.short}: ${lblVal}</text>`;
         } else {
           svg += `<text x="${padL + 6}" y="${y + yOff + 7.5}" font-size="8.6" fill="#94A3B8">${ym.short}: 未公開</text>`;
         }
@@ -2075,6 +2081,7 @@
                   const subParts = [];
                   if (yObj.dse_222a2 != null) subParts.push(`222A2: ${fmtDsePct(yObj.dse_222a2, yObj.dse_222a2_note)}`);
                   if (yObj.ib_avg != null) subParts.push(`IB均分: ${yObj.ib_avg.toFixed(2)}`);
+                  if (yObj.subj_pass_above_hk != null) subParts.push(`合格勝全港: ${yObj.subj_pass_above_hk}科`);
                   const cSub = subParts.length ? `<strong>${esc(subParts.join(" · "))}</strong>` : `<span class="yr-muted-lbl">${esc(yObj.dse_222a2_note || "—")}</span>`;
                   return `<tr>
                     <td class="col-center"><strong>${yr}</strong></td>
