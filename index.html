@@ -3,103 +3,155 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>西貢及將軍澳區中學 2025–2027 綜合實證研究資料庫</title>
-  <meta name="description" content="西貢及將軍澳區 26 所中學 2026 HKDSE／國際課程升學表現、全方位學習及姊妹學校津貼財政與六大課外活動範疇深度實證分析。" />
+  <title>將軍澳及西貢區中學 2025–2027 實證圖表分析系統</title>
+  <meta name="description" content="將軍澳核心 24 校及西貢 2 校 2026 DSE 升學表現、全方位學習財政及六大課外活動範疇視覺化實證研究平台。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Institutional Masthead -->
+  <!-- Authoritative Institutional Masthead -->
   <header class="masthead">
     <div class="container masthead-inner">
       <div class="masthead-left">
-        <div class="eyebrow">EDUCATION POLICY &amp; SCHOOL EMPIRICAL RESEARCH MONOGRAPH · SAI KUNG &amp; TSEUNG KWAN O DISTRICT</div>
-        <h1 class="site-title">西貢及將軍澳區中學 2025–2027 綜合實證研究資料庫</h1>
-        <p class="site-subtitle">2026 公開試升學實力五維剖析 × 2025–2027 全方位學習、姊妹學校與六大課外活動範疇深度評析</p>
+        <div class="eyebrow">TSEUNG KWAN O &amp; SAI KUNG SECONDARY SCHOOLS · EMPIRICAL VISUAL BRIEFING (2025–2027)</div>
+        <h1 class="site-title">將軍澳及西貢區中學 2025–2027 實證分析儀表板</h1>
+        <p class="site-subtitle">將軍澳核心 24 校（寶琳·坑口·市中心·調景嶺）＋西貢 2 校｜圖表化呈現 2026 DSE 與課外資源，文字按需展開</p>
       </div>
       <div class="masthead-right">
-        <div class="meta-box" id="masthead-meta">
-          <div class="meta-row"><span>涵蓋範圍</span><strong>全區 26 所中學（官立／資助／直資）</strong></div>
-          <div class="meta-row"><span>核實文獻</span><strong>188 份官方 PDF（校務報告＋津貼計劃）</strong></div>
-          <div class="meta-row"><span>資料基準日</span><strong>2026 年 12 月 31 日</strong></div>
+        <div class="meta-strip">
+          <span><strong>26</strong> 所中學</span>
+          <span><strong>188</strong> 份官方 PDF</span>
+          <span>基準日 <strong>2026-12-31</strong></span>
         </div>
         <div class="masthead-actions">
           <button type="button" class="btn btn-outline-light" id="btn-open-compare">
             並排比較 <span class="count-pill" id="compare-count-badge">0</span>
           </button>
-          <button type="button" class="btn btn-outline-light" id="btn-print">列印研究頁面</button>
+          <button type="button" class="btn btn-outline-light" id="btn-print">列印頁面</button>
         </div>
       </div>
     </div>
     <div class="gold-rule"></div>
   </header>
 
-  <!-- Primary Section Navigation -->
-  <nav class="primary-nav" aria-label="主要分析章節">
-    <div class="container nav-inner">
-      <button type="button" class="nav-tab active" data-tab="overview">一、總覽與雙維定位</button>
-      <button type="button" class="nav-tab" data-tab="academic">二、2026 DSE 與綜合剖析</button>
-      <button type="button" class="nav-tab" data-tab="eca">三、課外活動六大範疇</button>
-      <button type="button" class="nav-tab" data-tab="finance">四、津貼財政投入</button>
-      <button type="button" class="nav-tab" data-tab="exchanges">五、姊妹校與境外交流</button>
-      <button type="button" class="nav-tab" data-tab="profiles">六、26 校深度檔案庫</button>
-      <button type="button" class="nav-tab" data-tab="guide">七、選校適配與文獻審計</button>
-    </div>
-  </nav>
+  <!-- Primary Navigation + Global Scope Bar -->
+  <div class="sticky-chrome">
+    <nav class="primary-nav" aria-label="主要圖表分頁">
+      <div class="container nav-inner">
+        <button type="button" class="nav-tab active" data-tab="overview">一、全局圖表總覽</button>
+        <button type="button" class="nav-tab" data-tab="academic">二、2026 DSE 圖譜</button>
+        <button type="button" class="nav-tab" data-tab="eca">三、六大課外熱力圖</button>
+        <button type="button" class="nav-tab" data-tab="finance">四、津貼財政圖譜</button>
+        <button type="button" class="nav-tab" data-tab="exchanges">五、姊妹校與交流</button>
+        <button type="button" class="nav-tab" data-tab="guide">六、選校快篩與審計</button>
+      </div>
+    </nav>
 
-  <!-- Main Workspace -->
+    <!-- Global Geographic & Funding Scope Switcher -->
+    <div class="scope-bar">
+      <div class="container scope-inner">
+        <div class="scope-group" id="global-zone-pills" role="group" aria-label="社區分區篩選">
+          <span class="scope-label">區域範圍</span>
+          <button type="button" class="scope-pill active" data-zone="all">全西貢區 (26)</button>
+          <button type="button" class="scope-pill" data-zone="tko">將軍澳核心 (24)</button>
+          <button type="button" class="scope-pill" data-zone="將軍澳·寶琳">寶琳 (7)</button>
+          <button type="button" class="scope-pill" data-zone="將軍澳·坑口">坑口 (5)</button>
+          <button type="button" class="scope-pill" data-zone="將軍澳·市中心">市中心 (5)</button>
+          <button type="button" class="scope-pill" data-zone="將軍澳·調景嶺">調景嶺 (7)</button>
+          <button type="button" class="scope-pill" data-zone="西貢·竹角/市中心">西貢/竹角 (2)</button>
+        </div>
+        <div class="scope-group" id="global-fund-pills" role="group" aria-label="辦學類別篩選">
+          <span class="scope-label">辦學類別</span>
+          <button type="button" class="scope-pill active" data-fund="all">全部</button>
+          <button type="button" class="scope-pill" data-fund="官立">官立</button>
+          <button type="button" class="scope-pill" data-fund="資助">資助</button>
+          <button type="button" class="scope-pill" data-fund="直資">直資</button>
+        </div>
+        <div class="scope-count" id="global-scope-count">目前檢視：26 校</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Analytical Canvas -->
   <main class="container main-content">
 
     <!-- ==================== TAB 1: OVERVIEW ==================== -->
     <section id="panel-overview" class="tab-panel active">
-      <div class="disclaimer-bar">
-        <strong>研究聲明與口徑準則：</strong>香港教育局不設官方中學排名。本資料庫所有數據均摘自各校 2025–2026 學校周年報告、2026 公開試官方公布及 2025–2027 全方位學習與姊妹學校津貼文件。直資一條龍學校（真道書院、播道書院）津貼財政嚴格以<strong>中學部</strong>口徑計算；同期動用新合併津貼與舊年度餘款之學校已完成跨表去重核帳；尚未上載最新報告之學校均如實標註，絕不推估補白。
-      </div>
-
       <div class="kpi-grid" id="kpi-grid"></div>
 
+      <!-- Hero Scatter Plot -->
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">全區 26 校「學業綜合實力 × 課外活動六域發展」雙維定位圖</h2>
-            <p class="section-desc">橫軸為 2026 公開試與升學五維綜合評分（滿分 100，涵蓋 24 所具實證數據學校）；縱軸為課外活動六大範疇總評分（滿分 30）。點擊圖上任何學校標記可直接查閱該校完整實證檔案。</p>
+            <h2 class="section-title">圖一、學業綜合實力（100）× 課外活動六域（30）雙維定位圖</h2>
+            <p class="section-desc">點擊圖中學校圓點即時開啟該校圖表檔案；切換上方「區域範圍」可聚焦將軍澳單一社區。</p>
           </div>
-          <div class="controls-inline">
-            <label class="field-label" for="scatter-filter-funding">辦學類別</label>
-            <select id="scatter-filter-funding" class="form-select">
-              <option value="all">全部類別（24 所具學業評分校）</option>
-              <option value="官立">官立中學</option>
-              <option value="資助">資助中學</option>
-              <option value="直資">直資中學（含一條龍）</option>
-            </select>
+          <div class="legend-inline">
+            <span class="legend-item"><i class="dot dot-gov"></i>官立</span>
+            <span class="legend-item"><i class="dot dot-aided"></i>資助</span>
+            <span class="legend-item"><i class="dot dot-dss"></i>直資</span>
           </div>
         </div>
         <div class="scatter-layout">
           <div class="scatter-stage">
             <div id="scatter-chart-container"></div>
             <div id="scatter-tooltip" class="chart-tooltip hidden"></div>
-            <div class="chart-legend">
-              <span class="legend-item"><i class="dot dot-gov"></i>官立中學</span>
-              <span class="legend-item"><i class="dot dot-aided"></i>資助中學</span>
-              <span class="legend-item"><i class="dot dot-dss"></i>直資中學（含一條龍）</span>
-              <span class="legend-note">註：張沛松（課外 25/30）及鄭植之（課外 25/30）因 2026 DSE 數據從缺，未納入橫軸座標，可於各專題分頁查閱完整課外活動數據。</span>
-            </div>
+            <div class="chart-footnote">註：張沛松（寶琳，課外 25/30）及鄭植之（西貢竹角，課外 25/30）因 2026 DSE 數據從缺未列橫軸；點選右側快速索引即可檢視。</div>
           </div>
           <aside class="quadrant-sidebar" id="overview-quadrant-list"></aside>
         </div>
       </div>
 
+      <!-- Two Side-by-Side Community & Resource Charts -->
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖二、將軍澳五大社區校網實力對比</h2>
+              <p class="section-desc">橫向比較寶琳、坑口、市中心、調景嶺及西貢之梯隊密度與資源。</p>
+            </div>
+          </div>
+          <div id="subzone-chart-container"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖三、全區特色資源與課程覆蓋率</h2>
+              <p class="section-desc">點擊任一資源項目，展開對應學校快速清單。</p>
+            </div>
+          </div>
+          <div id="resource-chart-container"></div>
+          <div id="resource-drilldown" class="drilldown-box hidden"></div>
+        </div>
+      </div>
+
+      <!-- Stacked 5-Dimension Academic Score Chart -->
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">2026–2027 學年全區課外活動五大策略轉向</h2>
-            <p class="section-desc">綜合分析 22 份 26–27 周年校務計劃、20 份 LWLSSG 預算表及新設 ESLASG 計劃書提煉之區域政策演進。</p>
+            <h2 class="section-title">圖四、五維學業分數結構拆解圖（滿分 100）</h2>
+            <p class="section-desc">一目了然看清各校得分來源：升學門檻（30）＋拔尖成果（25）＋學科厚度（25）＋多元課程（10）＋透明走勢（10）。點擊長條開啟單校檔案。</p>
           </div>
         </div>
-        <div class="shifts-grid" id="overview-shifts-grid"></div>
+        <div id="acad-stack-chart" class="chart-scroll-x"></div>
       </div>
+
+      <!-- On-Demand Collapsible Text: Strategic Shifts & Disclaimer -->
+      <details class="accordion-panel">
+        <summary>
+          <span class="acc-title">展開文字摘要：2026–2027 全區課外活動五大策略轉向與研究口徑聲明</span>
+          <span class="acc-badge">按需閱讀 · 5 項趨勢</span>
+        </summary>
+        <div class="acc-body">
+          <div class="disclaimer-inline">
+            <strong>研究口徑：</strong>香港教育局不設官方中學排名。本系統所有數據均採自 26 校公開官網、2025–2026 周年報告及 2025–2027 津貼文件。直資一條龍（真道、播道）津貼僅計中學部；雙帳餘款已去重核帳；未上載最新報告之學校均如實標註。
+          </div>
+          <div class="shifts-grid" id="overview-shifts-grid"></div>
+        </div>
+      </details>
     </section>
 
     <!-- ==================== TAB 2: ACADEMIC & DSE ==================== -->
@@ -107,33 +159,44 @@
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">2026 公開試表現與綜合實力五維度剖析（全區 26 校）</h2>
-            <p class="section-desc">五維度滿分 100 分：升學門檻（30）、拔尖成果（25）、學科厚度（25）、多元課程（10）、透明與走勢（10）。點擊任何學校列即可展開<strong>官網 2026 DSE 完整逐字原文摘錄</strong>及詳盡指標。</p>
+            <h2 class="section-title">圖五、2026 公開試核心量化指標對比圖（附全港日校基準線）</h2>
+            <p class="section-desc">僅繪製官方明文公布數值之學校，不作任何無根據推估；紅色虛線標示 2026 全港日校基準線。</p>
+          </div>
+          <div class="pill-switch" id="dse-metric-pills">
+            <button type="button" class="pill-btn active" data-metric="total">綜合總分 (100)</button>
+            <button type="button" class="pill-btn" data-metric="332a2">大學門檻 332A2 (%)</button>
+            <button type="button" class="pill-btn" data-metric="degree">大學學士率 (%)</button>
+            <button type="button" class="pill-btn" data-metric="222a2">副學位 222A2 (%)</button>
+          </div>
+        </div>
+        <div id="dse-metric-chart" class="chart-scroll-x"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">2026 綜合實力精簡檢索表</h2>
+            <p class="section-desc">僅列關鍵數字與視覺標籤，點擊任何學校即可開啟詳盡檔案及 2026 官網原文摘錄。</p>
           </div>
           <div class="result-counter" id="acad-count-label"></div>
         </div>
 
         <div class="filter-bar">
-          <input type="search" id="acad-search" class="form-input" placeholder="搜尋學校名稱、課程、醫科、狀元或關鍵字…" />
-          <select id="acad-filter-funding" class="form-select">
-            <option value="all">全部辦學類別</option>
-            <option value="官立">官立</option>
-            <option value="資助">資助</option>
-            <option value="直資">直資</option>
-          </select>
+          <input type="search" id="acad-search" class="form-input" placeholder="快搜校名、醫科、狀元、IB、DSE 關鍵字…" />
           <select id="acad-filter-tier" class="form-select">
-            <option value="all">全部梯隊</option>
+            <option value="all">全部梯隊（第一至第五＋未評級）</option>
             <option value="第一梯隊">第一梯隊</option>
             <option value="第二梯隊">第二梯隊</option>
             <option value="第三梯隊">第三梯隊</option>
             <option value="第四梯隊">第四梯隊</option>
+            <option value="第五梯隊">第五梯隊</option>
             <option value="未評級">未評級（資料從缺）</option>
           </select>
           <select id="acad-sort" class="form-select">
-            <option value="rank">按實證綜合排名排序</option>
-            <option value="score_desc">按綜合總分（高至低）</option>
-            <option value="eca_desc">按課外活動六域總分（高至低）</option>
-            <option value="sid">按學校編號（01–26）</option>
+            <option value="rank">按實證綜合排名</option>
+            <option value="score_desc">按學業總分（高至低）</option>
+            <option value="eca_desc">按課外六域總分</option>
+            <option value="sid">按學校編號</option>
           </select>
         </div>
 
@@ -141,16 +204,15 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th class="col-center" style="width:46px;">比較</th>
-                <th class="col-center" style="width:62px;">實證排名</th>
-                <th style="min-width:190px;">學校名稱</th>
-                <th class="col-center" style="width:92px;">類別／梯隊</th>
-                <th style="width:120px;">教學語言／軌道</th>
-                <th class="col-right" style="width:74px;">總分<br/><small>(100)</small></th>
-                <th class="col-right" style="width:140px;">五維小分<br/><small>門檻/拔尖/厚度/多元/透明</small></th>
-                <th style="min-width:165px;">332A2 門檻與大學學士率</th>
-                <th style="min-width:210px;">2026 核心亮點與拔尖實績</th>
-                <th class="col-center" style="width:76px;">課外總分</th>
+                <th class="col-center" style="width:38px;">比較</th>
+                <th class="col-center" style="width:52px;">排名</th>
+                <th style="min-width:155px;">學校名稱·社區</th>
+                <th class="col-center" style="width:82px;">類別·梯隊</th>
+                <th style="width:106px;">綜合總分 (100)</th>
+                <th style="min-width:108px;">332A2 門檻</th>
+                <th style="min-width:112px;">大學學士率</th>
+                <th style="min-width:175px;">核心特色標籤</th>
+                <th class="col-center" style="width:62px;">課外總分</th>
               </tr>
             </thead>
             <tbody id="acad-table-body"></tbody>
@@ -158,278 +220,271 @@
         </div>
       </div>
 
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h2 class="section-title">直資國際雙軌課程（IBDP ／ IAL）專項對照表（4 校）</h2>
-            <p class="section-desc">針對同區 4 所同時開辦國際課程與 HKDSE 課程之直資中學，拆解分流結構、雙軌成績與全屆併計升學口徑。</p>
+      <!-- On-Demand Collapsible: Dual-Track IBDP/IAL Comparison -->
+      <details class="accordion-panel">
+        <summary>
+          <span class="acc-title">展開專題對照：4 所直資國際雙軌中學（IBDP ／ IAL）分流結構與成績</span>
+          <span class="acc-badge">優才 · 真道 · 播道 · 啓思</span>
+        </summary>
+        <div class="acc-body">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="min-width:145px;">學校</th>
+                  <th style="min-width:110px;">課程架構</th>
+                  <th style="min-width:190px;">2026 國際軌成績</th>
+                  <th style="min-width:185px;">2026 HKDSE 軌表現</th>
+                  <th style="min-width:185px;">全屆併計升學</th>
+                  <th style="min-width:190px;">選校關鍵</th>
+                  <th class="col-center" style="width:92px;">雙軌／純DSE</th>
+                </tr>
+              </thead>
+              <tbody id="dual-track-tbody"></tbody>
+            </table>
           </div>
         </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th style="min-width:160px;">學校名稱</th>
-                <th style="min-width:120px;">課程架構</th>
-                <th style="min-width:210px;">2026 國際軌人數與成績</th>
-                <th style="min-width:200px;">2026 HKDSE 軌表現</th>
-                <th style="min-width:200px;">全屆併計升學成果</th>
-                <th style="min-width:210px;">分流結構與選校關鍵</th>
-                <th class="col-center" style="width:96px;">雙軌／純DSE</th>
-              </tr>
-            </thead>
-            <tbody id="dual-track-tbody"></tbody>
-          </table>
-        </div>
-      </div>
+      </details>
     </section>
 
-    <!-- ==================== TAB 3: SIX ECA DOMAINS ==================== -->
+    <!-- ==================== TAB 3: ECA HEATMAP & DOMAINS ==================== -->
     <section id="panel-eca" class="tab-panel">
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">全區 26 校課外活動六大範疇橫向剖析與領軍榜單</h2>
-            <p class="section-desc">評分準則：<strong>5 分（區內領軍旗艦級）</strong>＝全港／國際賽事奪金奪冠及頂尖硬體投入；<strong>4 分（強項發展級）</strong>＝資源充裕、校隊屢獲學界／大灣區獎項及全級普及；<strong>3 分（穩健均衡級）</strong>＝常規學會完備或受限於官網未更新。</p>
+            <h2 class="section-title">圖六、六大課外活動範疇領軍分佈與視覺熱力圖</h2>
+            <p class="section-desc">點選下方任一範疇按鈕，切換至該領域的橫向分數圖與精簡檢視；文字實證預設摺疊，需要時單擊展開。</p>
           </div>
         </div>
+        <div id="eca-summary-chart" style="margin-bottom:16px;"></div>
 
         <div class="subtab-bar" id="eca-domain-tabs">
-          <button type="button" class="subtab active" data-domain="matrix">全部六域總矩陣</button>
-          <button type="button" class="subtab" data-domain="sports">1. 體育與健康校園</button>
-          <button type="button" class="subtab" data-domain="arts">2. 音樂、視藝與演藝</button>
-          <button type="button" class="subtab" data-domain="steam">3. STEAM、創科與學術</button>
-          <button type="button" class="subtab" data-domain="language_culture">4. 語文、演辯與中華文化</button>
-          <button type="button" class="subtab" data-domain="leadership_service">5. 領袖、制服與服務</button>
-          <button type="button" class="subtab" data-domain="exchanges">6. 姊妹校與境外交流</button>
+          <button type="button" class="subtab active" data-domain="matrix">全部六域熱力矩陣</button>
+          <button type="button" class="subtab" data-domain="sports">1. 體育與健康</button>
+          <button type="button" class="subtab" data-domain="arts">2. 音樂視藝演藝</button>
+          <button type="button" class="subtab" data-domain="steam">3. STEAM 創科</button>
+          <button type="button" class="subtab" data-domain="language_culture">4. 語文演辯文化</button>
+          <button type="button" class="subtab" data-domain="leadership_service">5. 領袖制服服務</button>
+          <button type="button" class="subtab" data-domain="exchanges">6. 姊妹校與交流</button>
         </div>
 
         <div class="filter-bar">
-          <input type="search" id="eca-search" class="form-input" placeholder="搜尋校名、校隊、比賽或項目（如 iGEM、VEX、HYROX、銀樂隊、攀石、日語…）" />
-          <select id="eca-filter-funding" class="form-select">
-            <option value="all">全部辦學類別</option>
-            <option value="官立">官立</option>
-            <option value="資助">資助</option>
-            <option value="直資">直資</option>
-          </select>
+          <input type="search" id="eca-search" class="form-input" placeholder="快搜關鍵項目（iGEM、VEX、HYROX、銀樂隊、攀石、日語、辯論…）" />
         </div>
 
         <div id="eca-content-area"></div>
       </div>
     </section>
 
-    <!-- ==================== TAB 4: FINANCE ==================== -->
+    <!-- ==================== TAB 4: FINANCE CHARTS ==================== -->
     <section id="panel-finance" class="tab-panel">
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">全方位學習及姊妹學校津貼（LWLSSG）跨年度財政對比圖</h2>
-            <p class="section-desc">比較各校 2025–2026 核實總實支（含跨表去重之舊 LWLG／舊姊妹餘款）與 2026–2027 預算總額；直資一條龍僅列中學部口徑。</p>
+            <h2 class="section-title">圖七、全方位學習及姊妹學校津貼（LWLSSG）財政對比圖</h2>
+            <p class="section-desc">直資一條龍僅計中學部口徑；跨表去重已將舊年度結餘併計。點擊長條可檢視單校津貼細項。</p>
           </div>
-          <div class="controls-inline">
-            <label class="field-label" for="fin-chart-mode">排序維度</label>
-            <select id="fin-chart-mode" class="form-select">
-              <option value="budget2627">按 2026–2027 預算總額排序</option>
-              <option value="actual2526">按 2025–2026 核實實支排序</option>
-              <option value="nonlocal2526">按 2025–2026 境外總投入排序</option>
-              <option value="yoy">按 26–27 按年增減幅排序</option>
+          <div class="pill-switch" id="fin-mode-pills">
+            <button type="button" class="pill-btn active" data-mode="budget2627">26–27 預算排行</button>
+            <button type="button" class="pill-btn" data-mode="actual2526">25–26 實支排行</button>
+            <button type="button" class="pill-btn" data-mode="yoy">按年增減 (%)</button>
+          </div>
+        </div>
+        <div id="fin-chart-container" class="chart-scroll-x"></div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖八、25–26 本地 vs 境外開支結構（100% 堆疊圖）</h2>
+              <p class="section-desc">一眼辨識「境外遠征重倉型」vs「校本體藝普及型」資源配置。</p>
+            </div>
+          </div>
+          <div id="fin-mix-chart" class="chart-scroll-x"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖九、26–27 ESLASG 基層活動支援撥款排行</h2>
+              <p class="section-desc">新制規定至少 75% 投向課外體驗與成長，已公開 16 校撥款額一覽。</p>
+            </div>
+          </div>
+          <div id="fin-eslasg-chart" class="chart-scroll-x"></div>
+        </div>
+      </div>
+
+      <!-- Collapsible Full Numerical Financial Table -->
+      <details class="accordion-panel">
+        <summary>
+          <span class="acc-title">展開 26 校完整津貼數值明細表（25–26 實支、26–27 預算、ESLASG、文件覆蓋狀態）</span>
+          <span class="acc-badge">數值明細與核帳註記</span>
+        </summary>
+        <div class="acc-body">
+          <div class="filter-bar">
+            <input type="search" id="fin-search" class="form-input" placeholder="篩選校名或津貼關鍵字…" />
+            <select id="fin-filter-status" class="form-select">
+              <option value="all">全部文件狀態</option>
+              <option value="both">雙檔完備</option>
+              <option value="partial">部分公開</option>
+              <option value="missing">尚未上載</option>
             </select>
           </div>
-        </div>
-        <div id="fin-chart-container" class="bar-chart-wrap"></div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h2 class="section-title">26 校津貼文件覆蓋、財政明細與專項支援總表</h2>
-            <p class="section-desc">完整列出 25–26 實支、26–27 預算、新設 ESLASG（優化校本學習活動支援津貼）、MVPA60 及核帳備註。點擊任一列可檢視詳細條目。</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-center" style="width:44px;">校號</th>
+                  <th style="min-width:165px;">學校名稱·社區</th>
+                  <th class="col-center" style="width:76px;">25-26報</th>
+                  <th class="col-center" style="width:76px;">26-27劃</th>
+                  <th class="col-right" style="width:112px;">25-26 實支</th>
+                  <th class="col-right" style="width:100px;">本地 1.1</th>
+                  <th class="col-right" style="width:104px;">境外＋舊姊妹</th>
+                  <th class="col-right" style="width:112px;">26-27 預算</th>
+                  <th class="col-right" style="width:72px;">增減</th>
+                  <th class="col-right" style="width:94px;">ESLASG</th>
+                </tr>
+              </thead>
+              <tbody id="fin-table-body"></tbody>
+              <tfoot id="fin-summary-tfoot"></tfoot>
+            </table>
           </div>
         </div>
-
-        <div class="filter-bar">
-          <input type="search" id="fin-search" class="form-input" placeholder="搜尋校名、ESLASG、MVPA60、其他語言或 AI 撥款…" />
-          <select id="fin-filter-funding" class="form-select">
-            <option value="all">全部辦學類別</option>
-            <option value="官立">官立</option>
-            <option value="資助">資助</option>
-            <option value="直資">直資</option>
-          </select>
-          <select id="fin-filter-status" class="form-select">
-            <option value="all">全部文件覆蓋狀態</option>
-            <option value="both">25–26 報告與 26–27 計劃均完備</option>
-            <option value="partial">部分公開／缺頁</option>
-            <option value="missing">尚未上載最新 LWL 專報</option>
-          </select>
-        </div>
-
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th class="col-center" style="width:46px;">編號</th>
-                <th style="min-width:185px;">學校名稱</th>
-                <th class="col-center" style="width:88px;">25-26 報告</th>
-                <th class="col-center" style="width:88px;">26-27 計劃</th>
-                <th class="col-right" style="width:118px;">25-26 核實總實支<br/><small>(HK$)</small></th>
-                <th class="col-right" style="width:105px;">25-26 本地 1.1<br/><small>(HK$)</small></th>
-                <th class="col-right" style="width:112px;">25-26 境外＋舊姊妹<br/><small>(HK$)</small></th>
-                <th class="col-right" style="width:118px;">26-27 預算總額<br/><small>(HK$)</small></th>
-                <th class="col-right" style="width:76px;">按年增減</th>
-                <th class="col-right" style="width:102px;">26-27 ESLASG<br/><small>(HK$)</small></th>
-                <th style="min-width:210px;">MVPA60 及核帳關鍵註記</th>
-              </tr>
-            </thead>
-            <tbody id="fin-table-body"></tbody>
-            <tfoot id="fin-summary-tfoot"></tfoot>
-          </table>
-        </div>
-      </div>
+      </details>
     </section>
 
-    <!-- ==================== TAB 5: SISTER SCHOOLS & EXCHANGES ==================== -->
+    <!-- ==================== TAB 5: EXCHANGES ==================== -->
     <section id="panel-exchanges" class="tab-panel">
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖十、交流地域覆蓋分佈（點擊長條篩選）</h2>
+              <p class="section-desc">點選下方任一地域長條，即時篩選下方學校交流清單。</p>
+            </div>
+          </div>
+          <div id="ex-region-chart"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖十一、各校具名姊妹學校數量排行（84 所次）</h2>
+              <p class="section-desc">涵蓋內地重點省市及海外美國／印尼姊妹校；點擊長條查閱詳情。</p>
+            </div>
+          </div>
+          <div id="ex-sister-chart" class="chart-scroll-x"></div>
+        </div>
+      </div>
+
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">全區姊妹學校網絡（84 所次）與 2025–2027 境外交流總覽</h2>
-            <p class="section-desc">按地域篩選檢視全區 26 校締結之內地及海外姊妹學校名單，以及 25–26 實際出團與 26–27 規劃路線。</p>
+            <h2 class="section-title">各校姊妹校與交流速查清單（行程文字按需展開）</h2>
+            <p class="section-desc">預設只顯示校名、交流評級、姊妹校數及涵蓋地域，點擊「展開名單與行程」查閱完整清單。</p>
           </div>
+          <div class="result-counter" id="ex-count-label"></div>
         </div>
 
-        <div class="summary-strip" id="ex-summary-strip"></div>
-
         <div class="filter-bar">
-          <input type="search" id="ex-search" class="form-input" placeholder="搜尋城市、國家或姊妹校名稱（如 北京、上海、杭州、冰島、巴黎、東歐、日本、美國…）" />
+          <input type="search" id="ex-search" class="form-input" placeholder="快搜城市、國家或姊妹校（北京、上海、杭州、冰島、巴黎、東歐、日本…）" />
           <select id="ex-filter-region" class="form-select">
             <option value="all">全部交流地域</option>
-            <option value="海外及亞太歐美">海外及亞太歐美（歐／美／澳紐／日韓星等）</option>
-            <option value="大灣區及廣東">大灣區及廣東省</option>
-            <option value="京津長三角及北方">京津、長三角及北方省市</option>
-            <option value="中西部及華南省市">中西部及華南省市（川渝陝鄂桂黔閩等）</option>
+            <option value="海外及亞太歐美">海外及亞太歐美</option>
+            <option value="大灣區及廣東">大灣區及廣東</option>
+            <option value="京津長三角及北方">京津長三角及北方</option>
+            <option value="中西部及華南省市">中西部及華南省市</option>
           </select>
         </div>
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th class="col-center" style="width:48px;">編號</th>
-                <th style="min-width:175px;">學校名稱</th>
-                <th class="col-center" style="width:72px;">交流評級</th>
-                <th class="col-center" style="width:72px;">姊妹校數</th>
-                <th style="min-width:220px;">已具名內地及海外姊妹學校</th>
-                <th style="min-width:260px;">2025–2026 境外交流實錄</th>
-                <th style="min-width:220px;">2026–2027 境外交流規劃</th>
-              </tr>
-            </thead>
-            <tbody id="ex-table-body"></tbody>
-          </table>
-        </div>
+        <div id="ex-compact-list" class="compact-school-list"></div>
       </div>
     </section>
 
-    <!-- ==================== TAB 6: 26 SCHOOL PROFILES ==================== -->
-    <section id="panel-profiles" class="tab-panel">
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h2 class="section-title">西貢及將軍澳區 26 所中學深度檔案庫</h2>
-            <p class="section-desc">每張卡片整合學業綜合排名、課外六域總分、津貼規模與核心旗艦強項。點擊「檢視完整檔案」開啟五分頁詳盡研究報告與六域雷達圖，或勾選最多 3 校進行並排比較。</p>
-          </div>
-          <div class="result-counter" id="prof-count-label"></div>
-        </div>
-
-        <div class="filter-bar">
-          <input type="search" id="prof-search" class="form-input" placeholder="搜尋校名、英文名、特色項目、獎項或姊妹校…" />
-          <select id="prof-filter-funding" class="form-select">
-            <option value="all">全部辦學類別</option>
-            <option value="官立">官立</option>
-            <option value="資助">資助</option>
-            <option value="直資">直資</option>
-          </select>
-          <select id="prof-filter-tier" class="form-select">
-            <option value="all">全部學業梯隊</option>
-            <option value="第一梯隊">第一梯隊</option>
-            <option value="第二梯隊">第二梯隊</option>
-            <option value="第三梯隊">第三梯隊</option>
-            <option value="第四梯隊">第四梯隊</option>
-            <option value="未評級">未評級</option>
-          </select>
-          <select id="prof-sort" class="form-select">
-            <option value="sid">按學校編號（01–26）</option>
-            <option value="rank">按學業綜合排名</option>
-            <option value="eca_desc">按課外活動六域總分</option>
-            <option value="budget_desc">按 26–27 津貼預算總額</option>
-          </select>
-        </div>
-
-        <div class="profile-grid" id="prof-grid"></div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 7: SELECTION GUIDE & AUDIT ==================== -->
+    <!-- ==================== TAB 6: GUIDE, PROFILES & AUDIT ==================== -->
     <section id="panel-guide" class="tab-panel">
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">家長與學生選校適配指南：七大天賦畫像精準配對</h2>
-            <p class="section-desc">點選下方任一學生天賦／興趣畫像，即時檢視對應之區內實證領軍學校、關鍵強項及選校留意事項。</p>
+            <h2 class="section-title">七大學生天賦畫像快篩配對</h2>
+            <p class="section-desc">點選興趣方向即時鎖定對口領軍學校，詳細選校文字建議預設收摺。</p>
           </div>
         </div>
         <div class="talent-tabs" id="talent-tabs"></div>
-        <div class="talent-detail-panel" id="talent-detail-panel"></div>
+        <div id="talent-detail-panel"></div>
       </div>
 
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">評分方法、2026 全港基準線與口徑勘誤說明</h2>
-            <p class="section-desc">公開所有量化基準、口徑轉換處理原則及核帳期間發現之原表勘誤，確保研究可複核與問責性。</p>
+            <h2 class="section-title">精簡視覺學校卡片庫（點擊開啟單校雙圖檔案）</h2>
+            <p class="section-desc">每張卡片只列核心分數、六域色塊與精選標籤，勾選最多 3 校可並排比較。</p>
           </div>
+          <div class="result-counter" id="prof-count-label"></div>
         </div>
-        <div class="methodology-list" id="methodology-list"></div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h2 class="section-title">已下載並驗證之官方 PDF 文獻審計總目錄（共 188 份）</h2>
-            <p class="section-desc">完整記錄兩階段所下載之 82 份校務報告／學校發展計劃及 106 份全方位學習／姊妹學校／MVPA60／ESLASG／周年計劃官方 PDF 檔案。</p>
-          </div>
-          <div class="result-counter" id="pdf-count-label"></div>
-        </div>
-
         <div class="filter-bar">
-          <input type="search" id="pdf-search" class="form-input" placeholder="搜尋檔名、學校或文件類別…" />
-          <select id="pdf-filter-pack" class="form-select">
-            <option value="all">全部文獻集（188 份）</option>
-            <option value="校務報告與發展計劃 (82份)">校務報告與發展計劃（82 份）</option>
-            <option value="全方位學習及姊妹學校 (106份)">全方位學習及姊妹學校（106 份）</option>
-          </select>
-          <select id="pdf-filter-school" class="form-select">
-            <option value="all">全部 26 所中學</option>
+          <input type="search" id="prof-search" class="form-input" placeholder="搜尋校名、地址、特色標籤或外語…" />
+          <select id="prof-sort" class="form-select">
+            <option value="sid">按編號（01–26）</option>
+            <option value="rank">按學業綜合排名</option>
+            <option value="eca_desc">按課外六域總分</option>
+            <option value="budget_desc">按 26–27 預算總額</option>
           </select>
         </div>
-
-        <div class="table-wrap table-scroll-tall">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th class="col-center" style="width:52px;">序號</th>
-                <th class="col-center" style="width:56px;">校號</th>
-                <th style="min-width:170px;">學校名稱</th>
-                <th style="width:185px;">文獻集</th>
-                <th style="width:140px;">分類／代碼</th>
-                <th style="min-width:280px;">官方 PDF 檔案名稱</th>
-                <th class="col-right" style="width:68px;">頁數</th>
-                <th class="col-right" style="width:86px;">大小 (KB)</th>
-              </tr>
-            </thead>
-            <tbody id="pdf-table-body"></tbody>
-          </table>
-        </div>
+        <div class="profile-grid" id="prof-grid"></div>
       </div>
+
+      <!-- Collapsible Methodology & Errata -->
+      <details class="accordion-panel">
+        <summary>
+          <span class="acc-title">展開研究方法、2026 全港日校基準線與口徑勘誤（12 項）</span>
+          <span class="acc-badge">方法學與核帳透明度</span>
+        </summary>
+        <div class="acc-body">
+          <div class="methodology-list" id="methodology-list"></div>
+        </div>
+      </details>
+
+      <!-- Collapsible 188 PDF Audit Directory -->
+      <details class="accordion-panel">
+        <summary>
+          <span class="acc-title">展開已驗證官方 PDF 文獻審計總目錄（188 份，可即時篩選）</span>
+          <span class="acc-badge">校務報告 82 份 ＋ 全方位／姊妹 106 份</span>
+        </summary>
+        <div class="acc-body">
+          <div class="filter-bar">
+            <input type="search" id="pdf-search" class="form-input" placeholder="搜尋檔名、學校或類別…" />
+            <select id="pdf-filter-pack" class="form-select">
+              <option value="all">全部文獻集（188 份）</option>
+              <option value="校務報告與發展計劃 (82份)">校務報告與發展計劃（82 份）</option>
+              <option value="全方位學習及姊妹學校 (106份)">全方位學習及姊妹學校（106 份）</option>
+            </select>
+            <select id="pdf-filter-school" class="form-select">
+              <option value="all">全部 26 所中學</option>
+            </select>
+            <span class="result-counter" id="pdf-count-label"></span>
+          </div>
+          <div class="table-wrap table-scroll-tall">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-center" style="width:48px;">序</th>
+                  <th class="col-center" style="width:52px;">校號</th>
+                  <th style="min-width:160px;">學校名稱</th>
+                  <th style="width:175px;">文獻集</th>
+                  <th style="width:130px;">分類代碼</th>
+                  <th style="min-width:260px;">PDF 檔案名稱</th>
+                  <th class="col-right" style="width:62px;">頁數</th>
+                  <th class="col-right" style="width:76px;">大小(KB)</th>
+                </tr>
+              </thead>
+              <tbody id="pdf-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
     </section>
 
   </main>
@@ -438,33 +493,33 @@
   <div id="compare-dock" class="compare-dock hidden" role="region" aria-label="學校並排比較列">
     <div class="container compare-dock-inner">
       <div class="dock-left">
-        <span class="dock-title">已選取並排比較學校（上限 3 所）：</span>
+        <span class="dock-title">已選取並排比較（上限 3 校）：</span>
         <div id="compare-dock-chips" class="dock-chips"></div>
       </div>
       <div class="dock-actions">
-        <button type="button" class="btn btn-primary" id="btn-dock-compare">開啟並排比較矩陣</button>
-        <button type="button" class="btn btn-subtle" id="btn-dock-clear">清除選取</button>
+        <button type="button" class="btn btn-primary" id="btn-dock-compare">開啟並排比較</button>
+        <button type="button" class="btn btn-subtle" id="btn-dock-clear">清除</button>
       </div>
     </div>
   </div>
 
-  <!-- School Full Executive Dossier Modal -->
+  <!-- Single-School Chart-First Dossier Modal -->
   <div id="dossier-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dossier-title">
     <div class="modal-dialog modal-xl">
       <div class="modal-top-bar">
-        <span class="modal-eyebrow">SCHOOL EMPIRICAL DOSSIER · 單校完整實證檔案</span>
-        <button type="button" class="modal-close" id="btn-close-dossier" aria-label="關閉視窗">關閉 ✕</button>
+        <span class="modal-eyebrow">SCHOOL EMPIRICAL DOSSIER · 單校圖表實證檔案（文字明細按需展開）</span>
+        <button type="button" class="modal-close" id="btn-close-dossier">關閉 ✕</button>
       </div>
       <div id="dossier-modal-content" class="modal-body"></div>
     </div>
   </div>
 
-  <!-- Multi-School Side-by-Side Comparison Modal -->
+  <!-- Multi-School Side-by-Side Compare Modal -->
   <div id="compare-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="compare-title">
     <div class="modal-dialog modal-xl">
       <div class="modal-top-bar">
-        <span class="modal-eyebrow">MULTI-SCHOOL COMPARATIVE MATRIX · 多校並排實證對照</span>
-        <button type="button" class="modal-close" id="btn-close-compare" aria-label="關閉視窗">關閉 ✕</button>
+        <span class="modal-eyebrow">MULTI-SCHOOL COMPARATIVE MATRIX · 多校並排對照</span>
+        <button type="button" class="modal-close" id="btn-close-compare">關閉 ✕</button>
       </div>
       <div id="compare-modal-content" class="modal-body"></div>
     </div>
@@ -473,12 +528,9 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>西貢及將軍澳區中學 2025–2027 綜合實證研究資料庫</strong><br />
-        所有量化及質性資料均源自全區 26 所中學公開網站、2025–2026 學校周年報告、2026 公開試專頁及 2025–2027 政府津貼運用報告／計劃書（基準日：2026 年 12 月 31 日）。
+        <strong>將軍澳及西貢區中學 2025–2027 實證分析儀表板</strong> · 全區 26 校（將軍澳核心 24 校＋西貢 2 校）· 188 份官方 PDF 核實（基準日：2026-12-31）
       </div>
-      <div class="footer-right">
-        僅供教育研究及升中參考，一切官方政策與收生資訊以香港教育局及各校最新公布為準。
-      </div>
+      <div class="footer-right">教育局不設官方排名；所有數據源自各校公開網頁及官方報告，僅供研究參考。</div>
     </div>
   </footer>
 
