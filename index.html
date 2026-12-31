@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=4b" />
 </head>
 <body>
   <!-- Authoritative Institutional Masthead -->
@@ -17,13 +17,14 @@
       <div class="masthead-left">
         <div class="eyebrow">TSEUNG KWAN O &amp; SAI KUNG SECONDARY SCHOOLS · EMPIRICAL VISUAL BRIEFING (2025–2027)</div>
         <h1 class="site-title">將軍澳及西貢區中學 2025–2027 實證分析儀表板</h1>
-        <p class="site-subtitle">將軍澳核心 24 校（寶琳 9·調景嶺 6·市中心 5·坑口 4）＋西貢 2 校｜12 幅互動圖表呈現，文字按需展開</p>
+        <p class="site-subtitle">將軍澳核心 24 校（寶琳 9·調景嶺 6·市中心 5·坑口 4）＋西貢 2 校｜14 幅互動圖表整合 2026–27 官網及社媒最新實績，文字按需展開</p>
       </div>
       <div class="masthead-right">
         <div class="meta-strip">
           <span><strong>26</strong> 所中學</span>
-          <span><strong>188</strong> 份官方 PDF</span>
-          <span>核校基準 <strong>2026-12-31</strong></span>
+          <span><strong>188</strong> 份 PDF</span>
+          <span><strong>102</strong> 項 26–27 實績</span>
+          <span>基準 <strong>2026-12-31</strong></span>
         </div>
         <div class="masthead-actions">
           <button type="button" class="btn btn-outline-light" id="btn-open-compare">
@@ -120,7 +121,7 @@
           <div class="scatter-stage">
             <div id="scatter-chart-container"></div>
             <div id="scatter-tooltip" class="chart-tooltip hidden"></div>
-            <div class="chart-footnote">註：張沛松（寶琳，課外 25/30）及鄭植之（西貢竹角，課外 25/30）因 2026 DSE 數據從缺未列橫軸；點選右側快速索引即可檢視。</div>
+            <div class="chart-footnote">註：張沛松（寶琳，課外 25/30）及鄭植之（西貢竹角，26–27 修訂課外 28/30）因 2026 DSE 數據從缺未列橫軸；點選右側快速索引即可檢視。</div>
           </div>
           <aside class="quadrant-sidebar" id="overview-quadrant-list"></aside>
         </div>
@@ -274,8 +275,8 @@
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">圖七、六大課外活動範疇領軍分佈與視覺熱力圖</h2>
-            <p class="section-desc">點選下方任一範疇卡片或按鈕，切換至該領域的精簡排行；文字實證預設摺疊，需要時單擊展開。</p>
+            <h2 class="section-title">圖七、六大課外活動範疇領軍分佈與視覺熱力圖（已融入 2026–27 最新實績修訂）</h2>
+            <p class="section-desc">帶「↑」標記者為經 2026–27 官網／學界實績核校調升之範疇（懸停檢視調升理據）；點選下方範疇可展開文字實證。</p>
           </div>
         </div>
         <div id="eca-summary-chart" style="margin-bottom:16px;"></div>
@@ -291,11 +292,62 @@
         </div>
 
         <div class="filter-bar">
-          <input type="search" id="eca-search" class="form-input" placeholder="快搜關鍵項目（iGEM、VEX、HYROX、銀樂隊、攀石、日語、辯論…）" />
+          <input type="search" id="eca-search" class="form-input" placeholder="快搜關鍵項目（iGEM、NIKE男籃、HYROX、VEX、跳繩世盃、朗誦節、射箭…）" />
         </div>
 
         <div id="eca-content-area"></div>
       </div>
+
+      <!-- NEW 2026-2027 Latest News & Recalibration Visual Pair -->
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖八A、2026–2027 最新實績觸發之課外評分調升圖</h2>
+              <p class="section-desc">灰底為 25–26 PDF 基準分，翠綠段為 26–27 官網／學界／媒體實績核校加分；懸停看理據，點擊開檔案。</p>
+            </div>
+          </div>
+          <div id="eca-recal-chart" class="chart-scroll-x"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">圖八B、2026–2027 官網及社媒最新獎項六域分佈</h2>
+              <p class="section-desc">彙整 2026 年 9–12 月官網、Facebook／IG、學界及媒體核實紀錄；點擊長條直接展開並篩選下方清單。</p>
+            </div>
+          </div>
+          <div id="eca-awards2627-chart"></div>
+        </div>
+      </div>
+
+      <!-- Collapsible 2026-2027 Latest Awards & Recalibration Audit Ledger -->
+      <details class="accordion-panel" id="awards2627-accordion">
+        <summary>
+          <span class="acc-title">展開 2026–2027 全區 26 校官網／社媒最新獎項與評分修訂實錄（附可點擊來源連結）</span>
+          <span class="acc-badge" id="awards2627-acc-badge">102 項核實實績 · 11 校調升</span>
+        </summary>
+        <div class="acc-body">
+          <div class="filter-bar">
+            <input type="search" id="aw2627-search" class="form-input" placeholder="搜尋 2026–27 最新獎項（iGEM、籃球、朗誦節、HYROX、單車、體操、舞蹈…）" />
+            <select id="aw2627-filter-domain" class="form-select">
+              <option value="all">全部六大範疇</option>
+              <option value="sports">1. 體育與健康</option>
+              <option value="arts">2. 音樂視藝演藝</option>
+              <option value="steam">3. STEAM 創科</option>
+              <option value="language_culture">4. 語文演辯文化</option>
+              <option value="leadership_service">5. 領袖制服服務</option>
+              <option value="exchanges">6. 姊妹校與交流</option>
+            </select>
+            <select id="aw2627-filter-mode" class="form-select">
+              <option value="all">全部學校</option>
+              <option value="upgraded">僅顯示 26–27 評分調升學校</option>
+            </select>
+            <span class="result-counter" id="aw2627-count-label"></span>
+          </div>
+          <div id="aw2627-list" class="compact-school-list"></div>
+        </div>
+      </details>
     </section>
 
     <!-- ==================== TAB 4: FINANCE CHARTS ==================== -->
@@ -303,7 +355,7 @@
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2 class="section-title">圖八、全方位學習及姊妹學校津貼（LWLSSG）財政對比圖</h2>
+            <h2 class="section-title">圖九、全方位學習及姊妹學校津貼（LWLSSG）財政對比圖</h2>
             <p class="section-desc">直資一條龍僅計中學部口徑；跨表去重已併計舊年度結餘。懸停檢視精確金額與增減，點擊長條開啟單校檔案。</p>
           </div>
           <div class="pill-switch" id="fin-mode-pills">
@@ -319,7 +371,7 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2 class="section-title">圖九、25–26 本地 vs 境外開支結構（100% 堆疊圖）</h2>
+              <h2 class="section-title">圖十、25–26 本地 vs 境外開支結構（100% 堆疊圖）</h2>
               <p class="section-desc">一眼辨識「境外遠征重倉型」vs「校本體藝普及型」資源配置（懸停檢視精確金額）。</p>
             </div>
           </div>
@@ -329,7 +381,7 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2 class="section-title">圖十、26–27 ESLASG 基層活動支援撥款排行</h2>
+              <h2 class="section-title">圖十一、26–27 ESLASG 基層活動支援撥款排行</h2>
               <p class="section-desc">新制規定至少 75% 投向課外體驗與成長，已公開 16 校撥款額一覽。</p>
             </div>
           </div>
@@ -383,7 +435,7 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2 class="section-title">圖十一、交流地域覆蓋分佈（點擊長條篩選）</h2>
+              <h2 class="section-title">圖十二、交流地域覆蓋分佈（點擊長條篩選）</h2>
               <p class="section-desc">點選下方任一地域長條，即時篩選下方學校交流清單。</p>
             </div>
           </div>
@@ -393,7 +445,7 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2 class="section-title">圖十二、各校具名姊妹學校數量排行（84 所次）</h2>
+              <h2 class="section-title">圖十三、各校具名姊妹學校數量排行（84 所次）</h2>
               <p class="section-desc">涵蓋內地重點省市及海外美國／印尼姊妹校；懸停預覽名單，點擊開啟詳情。</p>
             </div>
           </div>
@@ -461,7 +513,7 @@
       <!-- Collapsible Methodology & Errata -->
       <details class="accordion-panel">
         <summary>
-          <span class="acc-title">展開研究方法、2026 全港日校基準線與口徑勘誤（12 項）</span>
+          <span class="acc-title">展開研究方法、2026 全港日校基準線、26–27 評分修訂與口徑勘誤（13 項）</span>
           <span class="acc-badge">方法學與核帳透明度</span>
         </summary>
         <div class="acc-body">
@@ -557,13 +609,13 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>將軍澳及西貢區中學 2025–2027 實證分析儀表板</strong> · 全區 26 校（寶琳 9·調景嶺 6·市中心 5·坑口 4·西貢 2）· 188 份官方 PDF 核實（基準日：2026-12-31）
+        <strong>將軍澳及西貢區中學 2025–2027 實證分析儀表板</strong> · 全區 26 校（寶琳 9·調景嶺 6·市中心 5·坑口 4·西貢 2）· 188 份官方 PDF ＋ 102 項 26–27 官網／社媒實績核實（基準日：2026-12-31）
       </div>
       <div class="footer-right">教育局不設官方排名；所有數據源自各校公開網頁及官方報告，僅供研究參考。</div>
     </div>
   </footer>
 
-  <script src="data/portal_data.js"></script>
-  <script src="app.js"></script>
+  <script src="data/portal_data.js?v=4b"></script>
+  <script src="app.js?v=4b"></script>
 </body>
 </html>
