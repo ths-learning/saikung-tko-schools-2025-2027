@@ -620,6 +620,16 @@
     return "IB " + pts.map((p) => p.v.toFixed(1)).join("→");
   }
 
+  function fmtDsePct(val, note) {
+    if (val == null) return "未公開";
+    const nt = String(note || "");
+    const numStr = Number.isInteger(val) && /(?:近|逾|約)\s*\d+%/.test(nt) ? String(val) : val.toFixed(1);
+    if (/近\s*\d/.test(nt)) return `近${numStr}%`;
+    if (/逾\s*\d/.test(nt)) return `逾${numStr}%`;
+    if (/約\s*\d/.test(nt)) return `約${numStr}%`;
+    return `${val.toFixed(1)}%`;
+  }
+
   function renderYrPillsCell(s, field, fallbackTxt, scopeSub) {
     const d3 = s.academic.dse_3yr || {};
     const vals = YEARS_3.map((yr) => ({ yr, v: d3[yr] ? d3[yr][field] : null }));
@@ -635,7 +645,8 @@
           }
           const noteKey = field === "dse_332a2" ? "dse_332a2_note" : field === "degree_rate" ? "degree_note" : "dse_222a2_note";
           const note = d3[yr] && d3[yr][noteKey] ? d3[yr][noteKey] : "";
-          return `<span class="yr-pill yr-${short}" title="${yr} 年：${v.toFixed(1)}%${note ? "（" + esc(note) + "）" : ""}"><span class="yr-pill-tag">${short}</span><span class="yr-pill-val">${v.toFixed(1)}%</span></span>`;
+          const disp = fmtDsePct(v, note);
+          return `<span class="yr-pill yr-${short}" title="${yr} 年：${disp}${note ? "（" + esc(note) + "）" : ""}"><span class="yr-pill-tag">${short}</span><span class="yr-pill-val">${disp}</span></span>`;
         })
         .join("");
       const subParts = [];
@@ -834,7 +845,7 @@
         const yObj = d3[yr] || {};
         const v = yObj[cfg.field];
         const nt = yObj[cfg.noteField] || "";
-        return `<div><b>${yr} 年：</b>${v != null ? `${v.toFixed(1)}%` : "未公開"}${nt && nt !== "未公開" ? `（${esc(nt)}）` : ""}</div>`;
+        return `<div><b>${yr} 年：</b>${v != null ? fmtDsePct(v, nt) : "未公開"}${nt && nt !== "未公開" ? `（${esc(nt)}）` : ""}</div>`;
       }).join("");
       const tip = `<strong>${esc(it.s.sid)} ${esc(it.s.name)}｜${esc(cfg.title)}</strong>${tipLines}<div style='color:#C6A45C;margin-top:3px;'>${esc(it.s.academic.trend_summary || "")}</div>`;
 
@@ -850,11 +861,12 @@
       ];
       vals.forEach(({ yr, v, yOff }) => {
         const ym = YEAR_META[yr];
+        const nt = d3[yr] ? d3[yr][cfg.noteField] : "";
         svg += `<rect x="${padL}" y="${y + yOff}" width="${barMax}" height="9" fill="#F4F6F9" />`;
         if (v != null) {
           const bw = Math.max(3, (v / 100) * barMax);
           svg += `<rect x="${padL}" y="${y + yOff}" width="${bw.toFixed(1)}" height="9" fill="${ym.col}" />`;
-          svg += `<text x="${(padL + bw + 6).toFixed(1)}" y="${y + yOff + 8}" font-size="9.6" font-weight="${yr === "2026" ? "700" : "600"}" fill="${ym.txt}" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">${ym.short}: ${v.toFixed(1)}%</text>`;
+          svg += `<text x="${(padL + bw + 6).toFixed(1)}" y="${y + yOff + 8}" font-size="9.6" font-weight="${yr === "2026" ? "700" : "600"}" fill="${ym.txt}" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">${ym.short}: ${fmtDsePct(v, nt)}</text>`;
         } else {
           svg += `<text x="${padL + 6}" y="${y + yOff + 7.5}" font-size="8.6" fill="#94A3B8">${ym.short}: 未公開</text>`;
         }
@@ -927,7 +939,7 @@
 
     series.forEach((ser, si) => {
       const col = palette[si % palette.length];
-      const tipLines = ser.pts.map((p) => `<div><b>${p.yr} 年：</b>${p.val.toFixed(1)}%${p.note ? `（${esc(p.note)}）` : ""}</div>`).join("");
+      const tipLines = ser.pts.map((p) => `<div><b>${p.yr} 年：</b>${fmtDsePct(p.val, p.note)}${p.note ? `（${esc(p.note)}）` : ""}</div>`).join("");
       const tip = `<strong>${esc(ser.s.sid)} ${esc(ser.s.name)}｜${esc(cfg.label)}</strong>${tipLines}`;
       svg += `<g class="svg-row-hover" style="cursor:pointer;" data-open-dossier="${ser.s.sid}" data-tip="${esc(tip)}">`;
       for (let k = 0; k < ser.pts.length - 1; k++) {
@@ -943,7 +955,7 @@
       const yrTag = last.yr === "2026" ? "" : `(${last.yr.slice(2)})`;
       rightLabels.push({
         rawY: sy(last.val), lastX: xs[last.idx], lastY: sy(last.val),
-        text: `${ser.s.short_name} ${last.val.toFixed(1)}%${yrTag}`, color: col, bold: false, sid: ser.s.sid, tip,
+        text: `${ser.s.short_name} ${fmtDsePct(last.val, last.note)}${yrTag}`, color: col, bold: false, sid: ser.s.sid, tip,
       });
     });
 
@@ -2058,10 +2070,10 @@
               <tbody>
                 ${["2026", "2025", "2024"].map((yr) => {
                   const yObj = (ac.dse_3yr && ac.dse_3yr[yr]) || {};
-                  const c332 = yObj.dse_332a2 != null ? `<strong>${yObj.dse_332a2.toFixed(1)}%</strong><span class="sub-caption">${esc(yObj.dse_332a2_note || "")}</span>` : `<span class="yr-muted-lbl">${esc(yObj.dse_332a2_note || "未公開")}</span>`;
-                  const cDeg = yObj.degree_rate != null ? `<strong>${yObj.degree_rate.toFixed(1)}%</strong><span class="sub-caption">${esc(yObj.degree_note || "")}</span>` : `<span class="yr-muted-lbl">${esc(yObj.degree_note || "未公開")}</span>`;
+                  const c332 = yObj.dse_332a2 != null ? `<strong>${fmtDsePct(yObj.dse_332a2, yObj.dse_332a2_note)}</strong><span class="sub-caption">${esc(yObj.dse_332a2_note || "")}</span>` : `<span class="yr-muted-lbl">${esc(yObj.dse_332a2_note || "未公開")}</span>`;
+                  const cDeg = yObj.degree_rate != null ? `<strong>${fmtDsePct(yObj.degree_rate, yObj.degree_note)}</strong><span class="sub-caption">${esc(yObj.degree_note || "")}</span>` : `<span class="yr-muted-lbl">${esc(yObj.degree_note || "未公開")}</span>`;
                   const subParts = [];
-                  if (yObj.dse_222a2 != null) subParts.push(`222A2: ${yObj.dse_222a2.toFixed(1)}%`);
+                  if (yObj.dse_222a2 != null) subParts.push(`222A2: ${fmtDsePct(yObj.dse_222a2, yObj.dse_222a2_note)}`);
                   if (yObj.ib_avg != null) subParts.push(`IB均分: ${yObj.ib_avg.toFixed(2)}`);
                   const cSub = subParts.length ? `<strong>${esc(subParts.join(" · "))}</strong>` : `<span class="yr-muted-lbl">${esc(yObj.dse_222a2_note || "—")}</span>`;
                   return `<tr>
