@@ -575,6 +575,84 @@ body {
   gap: 10px;
 }
 
+/* ==================== v2.0 Confidence Badges & Custom Weight Calculator ==================== */
+.conf-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.conf-A { background: var(--r5-bg); color: var(--r5-fg); border-color: var(--r5-bd); }
+.conf-B { background: var(--r4-bg); color: var(--r4-fg); border-color: var(--r4-bd); }
+.conf-C { background: var(--r3-bg); color: var(--r3-fg); border-color: var(--r3-bd); }
+.conf-D { background: var(--r2-bg); color: var(--r2-fg); border-color: var(--r2-bd); }
+
+.cw-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.92fr) minmax(0, 1.35fr);
+  gap: 18px;
+  align-items: start;
+}
+.cw-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 12px;
+  padding: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+.cw-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cw-slider-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--navy-900);
+}
+.cw-slider-val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--gold);
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  padding: 0 6px;
+  border-radius: 2px;
+  font-size: 11px;
+}
+.cw-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--navy-900);
+  cursor: pointer;
+  margin: 0;
+}
+.cw-results {
+  border: 1px solid var(--border);
+  background: #FCFDFE;
+  padding: 12px 14px;
+}
+.cw-results-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy-900);
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
 /* Data Completeness Strip */
 .audit-dots {
   display: inline-flex;
@@ -1005,7 +1083,7 @@ body {
   .kpi-grid { grid-template-columns: repeat(3, 1fr); }
   .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
   .corridor-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .two-col-grid, .scatter-layout, .dossier-charts-row, .kv-grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .two-col-grid, .scatter-layout, .dossier-charts-row, .kv-grid-3, .cw-layout { grid-template-columns: minmax(0, 1fr); }
   .shifts-grid { grid-template-columns: repeat(2, 1fr); }
   .profile-grid, .talent-school-grid { grid-template-columns: repeat(2, 1fr); }
 }
@@ -1019,7 +1097,7 @@ body {
   .masthead-right { align-items: flex-start; }
   .kpi-grid, .dossier-kpi-4 { grid-template-columns: repeat(2, 1fr); }
   .corridor-rail { grid-template-columns: 1fr; }
-  .shifts-grid, .profile-grid, .talent-school-grid, .methodology-list, .kv-grid, .cmp-select-grid, .ib-highlight-strip { grid-template-columns: 1fr; }
+  .shifts-grid, .profile-grid, .talent-school-grid, .methodology-list, .kv-grid, .cmp-select-grid, .ib-highlight-strip, .cw-sliders { grid-template-columns: 1fr; }
   .quick-jump-input, .quick-jump-input:focus { width: 100%; }
   .quick-jump-wrap { width: 100%; }
   .quick-jump-menu { left: 0; right: 0; width: 100%; }
